@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ghostbug.heavyliftsapp.domain.model.ProgressChartPoint
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
-import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.LightPalette
 import java.time.LocalDate
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,7 +31,7 @@ class ProgressTrendChartTest {
                 Box(Modifier.width(240.dp).testTag("chart")) {
                     ProgressTrendChart(
                         points = listOf(ProgressChartPoint(LocalDate.of(2026, 11, 24), 100f)),
-                        metricLabel = "Top weight",
+                        metricLabel = "weight",
                     )
                 }
             }
@@ -39,7 +39,7 @@ class ProgressTrendChartTest {
 
         val pixels = composeRule.onNodeWithTag("chart").captureToImage().toPixelMap()
         val hasMarker = (0 until pixels.height).any { y ->
-            (0 until pixels.width).any { x -> pixels[x, y] == HeavyLiftsColors.AccentStrong }
+            (0 until pixels.width).any { x -> pixels[x, y] == LightPalette.NavyStrong }
         }
         assertTrue("The latest workout marker should be visible", hasMarker)
     }

@@ -97,8 +97,8 @@ fun BottomNavigationBar(
                 FloatingActionButton(
                     onClick = onAddExercise,
                     shape = MaterialTheme.shapes.medium,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,

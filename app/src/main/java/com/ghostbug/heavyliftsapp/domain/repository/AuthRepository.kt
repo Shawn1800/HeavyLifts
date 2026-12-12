@@ -1,11 +1,15 @@
 package com.ghostbug.heavyliftsapp.domain.repository
 
+import kotlinx.coroutines.flow.Flow
+
 interface AuthRepository {
-    suspend fun signIn(email: String, password: String): Boolean
+    val gitHubSignInFailures: Flow<Unit>
 
-    suspend fun signUp(email: String, password: String): Boolean
+    suspend fun signInWithGoogle(idToken: String, nonce: String?): Boolean
 
-    suspend fun signInWithGoogle(idToken: String,nonce: String?): Boolean
+    suspend fun signInWithGitHub()
+
+    fun completeGitHubSignIn(code: String?)
 
     suspend fun signOut()
 
@@ -14,7 +18,4 @@ interface AuthRepository {
     fun getCurrentUserId(): String?
 
     fun getCurrentUserEmail(): String?
-
-    suspend fun sendPasswordResetEmail(email: String): Boolean
-
 }

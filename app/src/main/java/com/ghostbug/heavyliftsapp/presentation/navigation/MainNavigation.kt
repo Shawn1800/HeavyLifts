@@ -16,11 +16,11 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +38,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.di.HeavyLifts
 import com.ghostbug.heavyliftsapp.presentation.screens.profile.ProfileViewModelFactory
-import com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection.ExerciseSelectionScreen
+import com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection.ExerciseSelectionSheetContent
 import com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection.ExerciseViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection.ExerciseViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.screens.home.HomeScreen
@@ -55,21 +55,24 @@ import com.ghostbug.heavyliftsapp.presentation.screens.progress.progressViewMode
 import com.ghostbug.heavyliftsapp.presentation.screens.root.AuthGate
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModelFactory
+import com.ghostbug.heavyliftsapp.presentation.screens.settings.AppearanceScreen
+import com.ghostbug.heavyliftsapp.presentation.screens.settings.SettingsScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.signin.SignInScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.signin.SignInViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.signin.SignInViewModelFactory
-import com.ghostbug.heavyliftsapp.presentation.screens.signup.SignUpViewModelFactory
-import com.ghostbug.heavyliftsapp.presentation.screens.signup.SignUpScreen
-import com.ghostbug.heavyliftsapp.presentation.screens.signup.SignUpViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileScreen1
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileScreen2
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileScreen3
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileViewModelFactory
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
 @Composable
 fun MainNavigation(
     modifier: Modifier = Modifier,
-
+    onInitialScreenReady: () -> Unit = {},
+    appearance: AppAppearance = AppAppearance.SYSTEM,
+    onAppearanceChange: (AppAppearance) -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as HeavyLifts
@@ -104,9 +107,6 @@ fun MainNavigation(
     val signInViewModel: SignInViewModel = viewModel(
         factory = SignInViewModelFactory(container.authRepository)
     )
-    val signUpViewModel: SignUpViewModel = viewModel(
-        factory = SignUpViewModelFactory(container.authRepository, container.userProfileRepository)
-    )
 
     val userProfileViewModel: UserProfileViewModel = viewModel(
         factory = UserProfileViewModelFactory(
@@ -128,6 +128,7 @@ fun MainNavigation(
 
     when (gate) {
         AuthGate.Loading, AuthGate.RestoringSession, AuthGate.ProfileUnavailable -> {
+            if (gate != AuthGate.Loading) SideEffect(onInitialScreenReady)
             Column(
                 modifier = modifier.fillMaxSize().padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
@@ -141,10 +142,10 @@ fun MainNavigation(
                         }
                     }
                     AuthGate.RestoringSession -> {
-                        CircularProgressIndicator()
+                        ExpressiveLoadingIndicator()
                         Text(stringResource(R.string.auth_reconnecting))
                     }
-                    else -> CircularProgressIndicator()
+                    else -> ExpressiveLoadingIndicator()
                 }
             }
             return
@@ -174,17 +175,26 @@ fun MainNavigation(
     }
     if (appliedGate != gate && redirect != null) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            ExpressiveLoadingIndicator()
         }
         return
     }
 
-    val showBottomNav = currentRoute == navigationState.topLevelRoute
+    SideEffect(onInitialScreenReady)
+    val showBottomNav = currentRoute == navigationState.topLevelRoute || currentRoute == Route.ExerciseScreen
+    val signInContent: @Composable () -> Unit = {
+        val state by signInViewModel.state.collectAsStateWithLifecycle()
+        SignInScreen(
+            state = state,
+            onEvent = signInViewModel::onEvent,
+            errors = signInViewModel.errors,
+        )
+    }
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
-            if (showBottomNav || currentRoute == Route.ExerciseScreen) {
+            if (showBottomNav) {
                 AnimatedVisibility(
                     visible = showBottomNav,
                     enter = expandVertically(expandFrom = Alignment.Top),
@@ -223,7 +233,7 @@ fun MainNavigation(
                 .consumeWindowInsets(bottomPadding),
 
             onBack = {
-                if (gate != AuthGate.SignedOut || currentRoute != Route.SignInScreen) {
+                if (gate != AuthGate.SignedOut || !onAuthScreen) {
                     navigator.goBack()
                 }
             },
@@ -242,6 +252,7 @@ fun MainNavigation(
             },
 
 
+            sceneStrategies = listOf(ExerciseSheetSceneStrategy),
             entries = navigationState.toEntries(
                 entryProvider {
                     entry<Route.HomeScreen> {
@@ -257,18 +268,26 @@ fun MainNavigation(
                     }
 
 
-                    entry<Route.ExerciseScreen> {
-                        ExerciseSelectionScreen(
+                    entry<Route.ExerciseScreen>(
+                        metadata = ExerciseSheetSceneStrategy.entryMetadata,
+                    ) {
+                        ExerciseSelectionSheetContent(
                             viewModel = exerciseViewModel,
-                            onNavigateToLogWorkout = { exerciseId ->
-                                val date = homeViewModel.state.value.selectedDateMillis
-                                    ?: System.currentTimeMillis()
-                                navigator.navigate(Route.LogWorkoutScreen(exerciseId, date))
+                            onExerciseSelected = { exerciseId ->
+                                if (navigationState.currentRoute == Route.ExerciseScreen) {
+                                    val date = homeViewModel.state.value.selectedDateMillis
+                                        ?: System.currentTimeMillis()
+                                    navigator.goBack()
+                                    navigator.navigate(Route.LogWorkoutScreen(exerciseId, date))
+                                }
                             },
-                            onBack = { navigator.clearCurrentStack() },
+                            onClose = {
+                                if (navigationState.currentRoute == Route.ExerciseScreen) {
+                                    navigator.goBack()
+                                }
+                            },
                         )
                     }
-
 
                     entry<Route.LogWorkoutScreen> { entry ->
                         LogWorkoutScreen(
@@ -281,36 +300,8 @@ fun MainNavigation(
 
 
 
-                    entry<Route.SignInScreen> {
-                        val state by signInViewModel.state.collectAsStateWithLifecycle()
-                        SignInScreen(
-                            state = state,
-                            onEvent = signInViewModel::onEvent,
-                            uiEvent = signInViewModel.uiEvent,
-                            onNavigateToSignUp = {
-                                navigator.navigate(Route.SignUpScreen)
-                            }
-                        )
-                    }
-
-
-                    entry<Route.SignUpScreen> {
-                        val state by signUpViewModel.state.collectAsStateWithLifecycle()
-                        SignUpScreen(
-                            state = state,
-                            onEvent = signUpViewModel::onEvent,
-                            uiEvent = signUpViewModel.uiEvent,
-                            onNavigateToUserProfileScreen1 = {
-                                navigator.clearAll()
-                                navigator.navigate(Route.UserProfileScreen1)
-                            },
-                            onNavigateToSignIn = {
-                                navigator.clearAll()
-                                navigator.navigate(Route.SignInScreen)
-                            }
-                        )
-                    }
-
+                    entry<Route.SignInScreen> { signInContent() }
+                    entry<Route.SignUpScreen> { signInContent() }
 
                     entry<Route.UserProfileScreen1> {
                         UserProfileScreen1(
@@ -349,13 +340,34 @@ fun MainNavigation(
                     }
 
 
+                    entry<Route.SettingsScreen> {
+                        SettingsScreen(
+                            onOpenProfile = {
+                                if (navigationState.currentRoute == Route.SettingsScreen) {
+                                    navigator.navigate(Route.ProfileScreen)
+                                }
+                            },
+                            onOpenAppearance = {
+                                if (navigationState.currentRoute == Route.SettingsScreen) {
+                                    navigator.navigate(Route.AppearanceScreen)
+                                }
+                            },
+                            bottomBarPadding = innerPadding.calculateBottomPadding(),
+                        )
+                    }
+
+                    entry<Route.AppearanceScreen> {
+                        AppearanceScreen(
+                            appearance = appearance,
+                            onAppearanceChange = onAppearanceChange,
+                            onBack = navigator::goBack,
+                        )
+                    }
+
                     entry<Route.ProfileScreen> {
                         ProfileScreen(
                             viewModel = profileViewModel,
-                            bottomBarPadding = innerPadding.calculateBottomPadding(),
-                            onBackClick = {
-                                navigator.navigate(Route.HomeScreen)
-                            },
+                            onBackClick = navigator::goBack,
                             onLogoutClick = {
                                 navigator.clearAll()
                                 navigator.navigate(Route.SignInScreen)

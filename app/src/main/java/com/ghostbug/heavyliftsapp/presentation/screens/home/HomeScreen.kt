@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -62,8 +61,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
@@ -77,7 +78,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.ghostbug.heavyLifts.R
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExerciseCategoryIcon
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetBadgeShape
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetNumberBadge
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
@@ -154,6 +158,11 @@ private fun HomeContent(
     val pagerState = rememberPagerState(initialPage = selectedWeek) { weekCount }
     val canEdit = state.isTodaySelected
     val context = LocalContext.current
+    val datePickerTheme = if (HeavyLiftsColors.Bg.luminance() < 0.5f) {
+        android.R.style.Theme_Material_Dialog_Alert
+    } else {
+        0
+    }
     LaunchedEffect(selectedWeek) {
         pagerState.scrollToPage(selectedWeek)
     }
@@ -177,7 +186,7 @@ private fun HomeContent(
             item {
                 DateHeaderSection(state.selectedDate) {
                     val date = state.selectedDate
-                    DatePickerDialog(context, { _, year, month, day ->
+                    DatePickerDialog(context, datePickerTheme, { _, year, month, day ->
                         onDateSelected(LocalDate(year, month + 1, day))
                     }, date.year, date.month.ordinal, date.day).apply {
                         val zone = TimeZone.currentSystemDefault()
@@ -241,14 +250,14 @@ private fun DateHeaderSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 20.dp, top = 24.dp),
+            .padding(start = 24.dp, end = 16.dp, top = 24.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Bottom
     ) {
         Column {
             Text(
                 text = dayOfWeekUpper,
-                color = HeavyLiftsColors.AccentStrong,
+                color = HeavyLiftsColors.NavyStrong,
                 fontFamily = HeavyLiftsType.Body,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -259,7 +268,7 @@ private fun DateHeaderSection(
                 text = formattedDateStr,
                 color = HeavyLiftsColors.Fg1,
                 fontFamily = HeavyLiftsType.Display,
-                fontWeight = FontWeight.ExtraBold,
+                fontWeight = FontWeight.Bold,
                 fontSize = 56.sp,
                 letterSpacing = (-2).sp,
                 lineHeight = 60.sp
@@ -269,10 +278,9 @@ private fun DateHeaderSection(
         IconButton(
             onClick = onCalendarClick,
             modifier = Modifier
+                .padding(bottom = 17.dp)
                 .size(52.dp)
-                .padding(bottom = 12.dp)
-                .background(HeavyLiftsColors.BgElevated,
-                    RoundedCornerShape(18.dp))
+                .background(HeavyLiftsColors.BgElevated, RoundedCornerShape(18.dp))
         ) {
             Icon(
                 imageVector = Icons.Default.CalendarToday,
@@ -294,7 +302,7 @@ private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifie
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(HeavyLiftsColors.Accent, RoundedCornerShape(40.dp))
+            .background(HeavyLiftsColors.BgElevated, RoundedCornerShape(40.dp))
             .padding(horizontal = 22.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -313,22 +321,22 @@ private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifie
                 )
                 Text(
                     text = pluralStringResource(R.plurals.home_sets_logged, setCount, setCount),
-                    color = HeavyLiftsColors.NavyStrong,
+                    color = HeavyLiftsColors.Fg1,
                     fontFamily = HeavyLiftsType.Display,
                     fontSize = 36.sp,
                     lineHeight = 40.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = (-1).sp
                 )
             }
             Box(
-                modifier = Modifier.size(56.dp).background(HeavyLiftsColors.AccentStrong, SetBadgeShape),
+                modifier = Modifier.size(56.dp).background(HeavyLiftsColors.Reward, SetBadgeShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.FitnessCenter,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = HeavyLiftsColors.OnReward,
                     modifier = Modifier.size(24.dp).rotate(-45f)
                 )
             }
@@ -339,26 +347,24 @@ private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifie
                 pluralStringResource(R.plurals.home_exercise_count, exerciseCount, exerciseCount),
                 pluralStringResource(R.plurals.home_rep_count, repCount, repCount)
             ),
-            color = HeavyLiftsColors.NavyStrong,
+            color = HeavyLiftsColors.Fg2,
             fontFamily = HeavyLiftsType.Body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp
         )
         if (records.isNotEmpty()) {
-            Surface(color = Color.White, shape = CircleShape) {
                 Text(
                     text = if (records.size == 1) {
                         stringResource(R.string.home_exercise_pr, records.single().exercise.exerciseName)
                     } else {
                         stringResource(R.string.home_multiple_exercise_prs, records.size)
                     },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(vertical = 5.dp),
                     color = HeavyLiftsColors.NavyStrong,
                     fontFamily = HeavyLiftsType.Body,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
-            }
         }
     }
 }
@@ -434,7 +440,7 @@ private fun HeavyDateItem(
     )
 
     val textColor = when {
-        isSelected -> Color.White
+        isSelected -> HeavyLiftsColors.OnAccent
         isFuture -> HeavyLiftsColors.Fg3
         else -> HeavyLiftsColors.Fg1
     }
@@ -453,7 +459,7 @@ private fun HeavyDateItem(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = dayLetter,
-                color = if (isSelected) Color.White else HeavyLiftsColors.Fg3,
+                color = if (isSelected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg3,
                 fontFamily = HeavyLiftsType.Body,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -509,13 +515,12 @@ private fun HeavyWorkoutCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Exercise Initials Icon Box
-            Box(
+            ExerciseCategoryIcon(
+                category = workout.exercise.category,
                 modifier = Modifier
                     .size(52.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(HeavyLiftsColors.AccentSoft),
-                contentAlignment = Alignment.Center
+                    .background(HeavyLiftsColors.AccentSoft)
             ) {
                 Text(
                     text = initials,
@@ -559,16 +564,21 @@ private fun HeavyWorkoutCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             // Percentage badge
-            workout.changePercent?.let { percent ->
+            workout.changePercent?.takeIf { it.isFinite() }?.let { percent ->
                 val label = (if (percent >= 0) "+" else "") + "%.0f%%".format(percent)
+                val (containerColor, contentColor) = when {
+                    percent > 0f -> HeavyLiftsColors.SuccessSoft to HeavyLiftsColors.Success
+                    percent < 0f -> HeavyLiftsColors.RegressionSoft to HeavyLiftsColors.Regression
+                    else -> HeavyLiftsColors.NeutralSoft to HeavyLiftsColors.Neutral
+                }
                 Surface(
-                    color = HeavyLiftsColors.AccentStrong,
+                    color = containerColor,
                     shape = CircleShape
                 ) {
                     Text(
                         text = label,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        color = Color.White,
+                        color = contentColor,
                         fontFamily = HeavyLiftsType.Body,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -631,7 +641,7 @@ private fun HeavySetRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
+            .background(HeavyLiftsColors.BgChip)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -639,7 +649,8 @@ private fun HeavySetRow(
         SetNumberBadge(
             number = setNumber,
             modifier = Modifier.size(36.dp),
-            containerColor = HeavyLiftsColors.AccentStrong
+            containerColor = HeavyLiftsColors.AccentStrong,
+            contentColor = HeavyLiftsColors.OnAccent,
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
@@ -683,9 +694,8 @@ private fun HeavySetRow(
 private fun HeavyLoadingIndicator() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(
+            ExpressiveLoadingIndicator(
                 color = HeavyLiftsColors.AccentStrong,
-                strokeWidth = 3.dp,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -750,19 +760,14 @@ private fun HeavyEmptyState(canEdit: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
+            AsyncImage(
+                model = R.drawable.no_sets_logged,
+                contentDescription = null,
                 modifier = Modifier
                     .size(64.dp)
-                    .background(HeavyLiftsColors.AccentSoft, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.FitnessCenter,
-                    contentDescription = null,
-                    tint = HeavyLiftsColors.NavyStrong,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+                    .clip(RoundedCornerShape(22.dp))
+                    .scale(1.17f)
+            )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 "No sets logged yet",

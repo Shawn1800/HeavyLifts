@@ -2,42 +2,110 @@ package com.ghostbug.heavyliftsapp
 
 
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.ghostbug.heavyliftsapp.di.AUTH_CALLBACK_HOST
+import com.ghostbug.heavyliftsapp.di.AUTH_CALLBACK_SCHEME
+import com.ghostbug.heavyliftsapp.di.HeavyLifts
 import com.ghostbug.heavyliftsapp.presentation.navigation.MainNavigation
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.LightPalette
 
 class MainActivity : ComponentActivity() {
-    private var onResetPasswordLinkReceived: (() -> Unit)? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        var initialScreenReady = false
+        splashScreen.setKeepOnScreenCondition { !initialScreenReady }
 
-        enableEdgeToEdge()
-        handleAuthLink(intent)
+        val preferences = getSharedPreferences("appearance", MODE_PRIVATE)
+        val savedAppearance = preferences.getString("mode", null)
+        val initialAppearance = AppAppearance.entries.firstOrNull { it.name == savedAppearance }
+            ?: when {
+                !preferences.contains("dark_mode") -> AppAppearance.SYSTEM
+                preferences.getBoolean("dark_mode", false) -> AppAppearance.DARK
+                else -> AppAppearance.LIGHT
+            }
+        val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        var appliedDarkMode = initialAppearance.isDark(systemDark)
+        applyAppearance(appliedDarkMode)
+        if (savedInstanceState == null) handleAuthLink(intent)
 
         setContent {
-            Demo103Theme {
-                MainNavigation()
+            var appearance by remember { mutableStateOf(initialAppearance) }
+            val darkMode = appearance.isDark(isSystemInDarkTheme())
+            SideEffect {
+                if (darkMode != appliedDarkMode) {
+                    applyAppearance(darkMode)
+                    appliedDarkMode = darkMode
+                }
+            }
+
+            Demo103Theme(darkMode = darkMode) {
+                MainNavigation(
+                    onInitialScreenReady = { initialScreenReady = true },
+                    appearance = appearance,
+                    onAppearanceChange = { selected ->
+                        appearance = selected
+                        preferences.edit().putString("mode", selected.name).apply()
+                    },
+                )
             }
         }
     }
+
+    private fun applyAppearance(darkMode: Boolean) {
+        val palette = if (darkMode) DarkPalette else LightPalette
+        window.setBackgroundDrawable(ColorDrawable(palette.Bg.toArgb()))
+        val bars = if (darkMode) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, DarkPalette.Bg.toArgb())
+        }
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleAuthLink(intent)
     }
 
-    private fun handleAuthLink(intent: Intent?) {
-        val data = intent?.data
-        if (data != null && data.scheme == "heavylifts ") {
-            // This tells Supabase to process the session from the URL
-            // and allows the user to update their password
-            onResetPasswordLinkReceived?.invoke()
+    private fun handleAuthLink(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        val uri = intent.data ?: return
+        if (uri.scheme != AUTH_CALLBACK_SCHEME || uri.encodedAuthority != AUTH_CALLBACK_HOST) return
+        val path = uri.encodedPath.orEmpty()
+        if (path.isNotEmpty() && path != "/") {
+            Log.w("AUTH", "GitHub sign-in returned to an unexpected callback path")
+            return
         }
+
+        val code = uri.getQueryParameters("code").singleOrNull()?.takeIf {
+            it.isNotBlank() &&
+                uri.encodedFragment.isNullOrEmpty() &&
+                uri.getQueryParameter("error") == null
+        }
+        if (code == null) Log.w("AUTH", "GitHub callback did not contain a usable PKCE code")
+        (application as HeavyLifts).appContainer.authRepository.completeGitHubSignIn(code)
     }
 }
 

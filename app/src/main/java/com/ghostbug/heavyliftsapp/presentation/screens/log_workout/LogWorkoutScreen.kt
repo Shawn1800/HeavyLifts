@@ -350,7 +350,7 @@ private fun LogWorkoutContent(
             ) {
                 Text(
                     text = "Finish lift",
-                    color = LocalContentColor.current,
+                    color = Color.Black,
                     fontFamily = HeavyLiftsType.Body,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
@@ -359,7 +359,8 @@ private fun LogWorkoutContent(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(20.dp),
+                    tint = Color.Black
                 )
             }
         }
@@ -543,7 +544,7 @@ private fun StepperCard(
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Increase $unitStr",
-                    tint = HeavyLiftsColors.NavyStrong,
+                    tint = HeavyLiftsColors.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -570,7 +571,7 @@ private fun LoggedSetRow(
             number = set.sets,
             modifier = Modifier.size(48.dp),
             containerColor = HeavyLiftsColors.Accent,
-            contentColor = HeavyLiftsColors.NavyStrong
+            contentColor = HeavyLiftsColors.White
         )
 
         Spacer(modifier = Modifier.width(14.dp))

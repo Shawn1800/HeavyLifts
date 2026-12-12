@@ -4,11 +4,9 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,17 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -39,36 +35,32 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ghostbug.heavyLifts.BuildConfig
+import com.ghostbug.heavyLifts.R
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
 fun SignInScreen(
     state: SignInState,
     onEvent: (SignInEvent) -> Unit,
-    uiEvent: SharedFlow<SignInUiEvent>,
-    onNavigateToSignUp: () -> Unit,
+    errors: Flow<String>,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        uiEvent.collect { event ->
-            when (event) {
-                SignInUiEvent.NavigateToSignUp        -> onNavigateToSignUp()
-                is SignInUiEvent.ShowError ->
-                    coroutineScope.launch { snackbarHostState.showSnackbar(event.message) }
-                is SignInUiEvent.ShowSuccess ->
-                    coroutineScope.launch { snackbarHostState.showSnackbar(event.message) }
-            }
+    LaunchedEffect(errors) {
+        errors.collect { message ->
+            coroutineScope.launch { snackbarHostState.showSnackbar(message) }
         }
     }
 
@@ -108,6 +100,7 @@ fun SignInScreen(
 
             GoogleSignInPill(
                 isLoading = state.isLoading,
+                enabled = !state.isLaunchingGitHub,
                 onTokenReceived = { token, nonce ->
                     onEvent(SignInEvent.OnGoogleSignInResult(token, nonce))
                 },
@@ -116,28 +109,26 @@ fun SignInScreen(
                 }
             )
 
-            Spacer(Modifier.height(20.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = { onEvent(SignInEvent.OnGitHubSignInClick) },
+                enabled = !state.isLoading && !state.isLaunchingGitHub,
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = HeavyLiftsColors.BgElevated,
+                    contentColor = HeavyLiftsColors.Fg1,
+                ),
+                modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
                 Text(
-                    text = "New here?",
-                    color = HeavyLiftsColors.Fg3,
-                    fontFamily = HeavyLiftsType.Body,
-                    fontSize = 13.sp
+                    text = stringResource(
+                        if (state.isLaunchingGitHub) R.string.auth_opening_github
+                        else R.string.auth_continue_with_github
+                    ),
+                    fontFamily = HeavyLiftsType.Display,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
                 )
-                TextButton(onClick = onNavigateToSignUp) {
-                    Text(
-                        text = "Create an account",
-                        color = HeavyLiftsColors.AccentStrong,
-                        fontFamily = HeavyLiftsType.Display,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
             }
 
             Spacer(Modifier.height(48.dp))
@@ -145,31 +136,13 @@ fun SignInScreen(
     }
 }
 
-// ─── Brand mark — circular dumbbell badge ──────────────────────────────────
-
 @Composable
 private fun BrandMark() {
-    Box(
-        Modifier
-            .size(80.dp)
-            .drawBehind {
-                drawRoundRect(
-                    color = Color(0x38000000),
-                    topLeft = Offset(0f, 6.dp.toPx()),
-                    cornerRadius = CornerRadius(80.dp.toPx())
-                )
-            }
-            .background(HeavyLiftsColors.Accent, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = "HL",
-            color = HeavyLiftsColors.Fg1,
-            fontFamily = HeavyLiftsType.Display,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
+    Image(
+        painter = painterResource(R.mipmap.heavylifts_logo),
+        contentDescription = null,
+        modifier = Modifier.size(80.dp)
+    )
 }
 
 // ─── Google sign-in (orange pill) ──────────────────────────────────────────
@@ -177,10 +150,12 @@ private fun BrandMark() {
 @Composable
 private fun GoogleSignInPill(
     isLoading: Boolean,
+    enabled: Boolean,
     onTokenReceived: (String, String) -> Unit,
     onError: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val webClientId = stringResource(R.string.google_web_client_id)
     val scope = rememberCoroutineScope()
 
     Button(
@@ -188,14 +163,13 @@ private fun GoogleSignInPill(
             val rawNonce = java.util.UUID.randomUUID().toString()
             val hashedNonce = hashNonce(rawNonce)
             val credentialManager = CredentialManager.create(context)
-            val googleIdOption = GetGoogleIdOption.Builder()
-                .setFilterByAuthorizedAccounts(false)
-                .setServerClientId(BuildConfig.GOOGLE_CLIENT_ID)
-                .setAutoSelectEnabled(false)
+            val googleSignInOption = GetSignInWithGoogleOption.Builder(
+                serverClientId = webClientId
+            )
                 .setNonce(hashedNonce)
                 .build()
             val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleIdOption)
+                .addCredentialOption(googleSignInOption)
                 .build()
 
             scope.launch {
@@ -215,11 +189,11 @@ private fun GoogleSignInPill(
                 }
             }
         },
-        enabled = !isLoading,
+        enabled = enabled && !isLoading,
         shape = RoundedCornerShape(28.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = HeavyLiftsColors.Accent,
-            contentColor = HeavyLiftsColors.Fg1,
+            contentColor = HeavyLiftsColors.OnAccent,
             disabledContainerColor = HeavyLiftsColors.BgChip,
             disabledContentColor = HeavyLiftsColors.Fg3
         ),
@@ -240,10 +214,9 @@ private fun GoogleSignInPill(
             .height(56.dp)
     ) {
         if (isLoading) {
-            CircularProgressIndicator(
+            ExpressiveLoadingIndicator(
                 modifier = Modifier.size(20.dp),
                 color = HeavyLiftsColors.Fg1,
-                strokeWidth = 2.dp
             )
             Spacer(Modifier.width(12.dp))
             Text(

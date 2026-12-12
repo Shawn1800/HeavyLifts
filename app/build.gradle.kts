@@ -19,15 +19,14 @@ if (localPropsFile.exists()) {
 
 extensions.configure<ApplicationExtension>  {
     namespace = "com.ghostbug.heavyLifts"
-    compileSdk = 36
-    compileSdkExtension = 19
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.ghostbug.heavyliftsapp"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.7"
+        targetSdk = 37
+        versionCode = 10
+        versionName = "1.0.10"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -43,8 +42,8 @@ extensions.configure<ApplicationExtension>  {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -110,5 +109,6 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     implementation("androidx.compose.ui:ui-text-google-fonts:1.6.0")
+    implementation("app.getfourteen:sdk:1.0.0")
 
 }

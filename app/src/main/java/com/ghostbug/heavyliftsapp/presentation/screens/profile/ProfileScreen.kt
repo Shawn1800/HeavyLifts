@@ -44,12 +44,12 @@ import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Transgender
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -82,6 +82,7 @@ import coil.compose.AsyncImage
 import com.ghostbug.heavyliftsapp.domain.model.Gender
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.HeightUnit
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.WeightUnit
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
 
@@ -142,9 +143,8 @@ fun ProfileScreen(
         ) {
             if (state.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        color = HeavyLiftsColors.AccentStrong,
-                        strokeWidth = 2.dp,
+                    ExpressiveLoadingIndicator(
+                        color = HeavyLiftsColors.NavyStrong,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -234,19 +234,20 @@ private fun ProfileTopBar(
             enabled = !isSaving,
             modifier = Modifier.align(Alignment.CenterEnd).heightIn(min = 48.dp),
             colors = ButtonDefaults.textButtonColors(
-                containerColor = HeavyLiftsColors.BgOverlay,
-                contentColor = HeavyLiftsColors.Fg1,
+                containerColor = if (isEditing) HeavyLiftsColors.Accent else HeavyLiftsColors.BgOverlay,
+                contentColor = if (isEditing) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg1,
+                disabledContainerColor = HeavyLiftsColors.AccentSoft,
             ),
         ) {
             if (isSaving) {
-                CircularProgressIndicator(
+                ExpressiveLoadingIndicator(
                     modifier = Modifier.size(18.dp),
-                    color = HeavyLiftsColors.AccentStrong,
-                    strokeWidth = 2.dp,
+                    color = HeavyLiftsColors.OnAccentSoft,
                 )
             } else {
                 Text(
                     text = if (isEditing) "Save" else "Edit",
+                    color = LocalContentColor.current,
                     fontFamily = HeavyLiftsType.Body,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -270,12 +271,12 @@ private fun ProfileHero(profilePic: String?, userName: String, email: String) {
                 .background(HeavyLiftsColors.BgOverlay, CircleShape)
                 .padding(6.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF087DF0)),
+                .background(HeavyLiftsColors.Accent),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = userName.firstOrNull()?.uppercase() ?: "L",
-                color = Color.White,
+                color = HeavyLiftsColors.OnAccent,
                 fontFamily = HeavyLiftsType.Display,
                 fontSize = 38.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -533,7 +534,7 @@ private fun FieldLabel(text: String) {
 @Composable
 private fun GenderChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val bg = if (selected) HeavyLiftsColors.Accent else HeavyLiftsColors.BgChip
-    val fg = if (selected) HeavyLiftsColors.Fg1 else HeavyLiftsColors.Fg2
+    val fg = if (selected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg2
     Box(
         Modifier
             .clip(RoundedCornerShape(999.dp))
@@ -566,7 +567,7 @@ private fun HLTextField(
         placeholder = {
             Text(
                 placeholder,
-                color = HeavyLiftsColors.Fg4,
+                color = HeavyLiftsColors.Fg3,
                 fontFamily = HeavyLiftsType.Body,
                 fontSize = 14.sp
             )
@@ -583,11 +584,12 @@ private fun HLTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = HeavyLiftsColors.Fg1,
             unfocusedTextColor = HeavyLiftsColors.Fg2,
-            focusedContainerColor = HeavyLiftsColors.Bg,
-            unfocusedContainerColor = HeavyLiftsColors.Bg,
-            focusedBorderColor = HeavyLiftsColors.Accent,
+            focusedContainerColor = HeavyLiftsColors.BgChip,
+            unfocusedContainerColor = HeavyLiftsColors.BgChip,
+            errorContainerColor = HeavyLiftsColors.BgChip,
+            focusedBorderColor = HeavyLiftsColors.NavyStrong,
             unfocusedBorderColor = HeavyLiftsColors.BorderSubtle,
-            cursorColor = HeavyLiftsColors.Accent,
+            cursorColor = HeavyLiftsColors.NavyStrong,
             errorBorderColor = HeavyLiftsColors.Danger
         ),
         textStyle = TextStyle(
@@ -604,7 +606,7 @@ private fun UnitToggle(options: List<String>, selected: Int, onSelect: (Int) -> 
     Row(
         Modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(HeavyLiftsColors.Bg)
+            .background(HeavyLiftsColors.BgChip)
             .border(1.dp, HeavyLiftsColors.BorderSubtle, RoundedCornerShape(14.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -621,7 +623,7 @@ private fun UnitToggle(options: List<String>, selected: Int, onSelect: (Int) -> 
             ) {
                 Text(
                     text = label,
-                    color = if (isSelected) HeavyLiftsColors.Fg1 else HeavyLiftsColors.Fg3,
+                    color = if (isSelected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg3,
                     fontFamily = HeavyLiftsType.Display,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -650,7 +652,7 @@ private fun AccountActions(onSignOut: () -> Unit, onDeleteAccount: () -> Unit) {
             label = "Delete account",
             icon = Icons.Outlined.DeleteOutline,
             color = HeavyLiftsColors.Danger,
-            background = Color(0xFFFFF0F1),
+            background = HeavyLiftsColors.DangerSoft,
             onClick = onDeleteAccount,
         )
     }
@@ -702,6 +704,7 @@ private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         body = "You can sign back in any time. Your data is safe.",
         confirmLabel = "Sign out",
         confirmColor = HeavyLiftsColors.Accent,
+        confirmContentColor = HeavyLiftsColors.OnAccent,
         onConfirm = onConfirm,
         onDismiss = onDismiss
     )
@@ -714,6 +717,7 @@ private fun DeleteAccountDialog(isDeleting: Boolean, onConfirm: () -> Unit, onDi
         body = "This permanently removes your account and all your lifts. This can't be undone.",
         confirmLabel = if (isDeleting) "Deleting…" else "Delete",
         confirmColor = HeavyLiftsColors.Danger,
+        confirmContentColor = HeavyLiftsColors.OnDanger,
         confirmEnabled = !isDeleting,
         onConfirm = onConfirm,
         onDismiss = onDismiss
@@ -726,6 +730,7 @@ private fun HLDialog(
     body: String,
     confirmLabel: String,
     confirmColor: Color,
+    confirmContentColor: Color,
     confirmEnabled: Boolean = true,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -778,11 +783,12 @@ private fun HLDialog(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = confirmColor,
-                        contentColor = HeavyLiftsColors.Fg1
+                        contentColor = confirmContentColor
                     )
                 ) {
                     Text(
                         text = confirmLabel,
+                        color = LocalContentColor.current,
                         fontFamily = HeavyLiftsType.Display,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold

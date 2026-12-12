@@ -42,27 +42,27 @@ class BottomNavigationBarTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val train = composeRule.onNodeWithContentDescription(context.getString(R.string.home))
         val progress = composeRule.onNodeWithContentDescription(context.getString(R.string.nav_progress))
-        val you = composeRule.onNodeWithContentDescription(context.getString(R.string.nav_you))
+        val settings = composeRule.onNodeWithContentDescription(context.getString(R.string.nav_settings))
 
         train.assertIsDisplayed().assertIsSelected()
         progress.assertIsDisplayed().assertIsNotSelected()
-        you.assertIsDisplayed().assertIsNotSelected()
+        settings.assertIsDisplayed().assertIsNotSelected()
         val expandedTrainWidth = train.fetchSemanticsNode().boundsInRoot.width
         val collapsedProgressWidth = progress.fetchSemanticsNode().boundsInRoot.width
 
         progress.performClick()
         train.assertIsNotSelected()
         progress.assertIsSelected()
-        you.assertIsNotSelected()
+        settings.assertIsNotSelected()
         assertTrue(train.fetchSemanticsNode().boundsInRoot.width < expandedTrainWidth)
         assertTrue(progress.fetchSemanticsNode().boundsInRoot.width > collapsedProgressWidth)
 
-        you.performClick()
-        you.assertIsSelected()
+        settings.performClick()
+        settings.assertIsSelected()
         train.performClick()
         train.assertIsSelected()
         composeRule.runOnIdle {
-            assertEquals(listOf(Route.ProgressScreen, Route.ProfileScreen, Route.HomeScreen), selections)
+            assertEquals(listOf(Route.ProgressScreen, Route.SettingsScreen, Route.HomeScreen), selections)
         }
     }
 
@@ -91,7 +91,7 @@ class BottomNavigationBarTest {
         composeRule.onNodeWithContentDescription(context.getString(R.string.nav_progress)).performClick()
         add.assertDoesNotExist()
 
-        composeRule.onNodeWithContentDescription(context.getString(R.string.nav_you)).performClick()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.nav_settings)).performClick()
         add.assertDoesNotExist()
 
         composeRule.onNodeWithContentDescription(context.getString(R.string.home)).performClick()
