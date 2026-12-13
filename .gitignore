@@ -26,9 +26,11 @@ secrets.properties
 *.keystore
 *.p12
 
-# Release binaries
+# Release artifacts
 /release/
 app-release.aab
+/app/release/mapping.txt
+/home/prisonmike/StudioProjects/HeavyLifts/app/release/mapping.txt
 
 # Google Services (Optional: keep private)
 # app/google-services.json
