@@ -233,7 +233,7 @@ fun MainNavigation(
                 .consumeWindowInsets(bottomPadding),
 
             onBack = {
-                if (gate != AuthGate.SignedOut || !onAuthScreen) {
+                if (!onAuthScreen && currentRoute != Route.UserProfileScreen1) {
                     navigator.goBack()
                 }
             },
@@ -309,10 +309,6 @@ fun MainNavigation(
                             onNext = {
                                 navigator.navigate(Route.UserProfileScreen2)
                             },
-                            onBack = {
-                                navigator.clearCurrentStack()
-                            }
-
                         )
 
                     }
@@ -389,8 +385,8 @@ fun MainNavigation(
                     }
                 }
             ).let { entries ->
-                // The Home entry anchors the back stack but should be hidden during sign-in.
-                if (gate == AuthGate.SignedOut) entries.drop(1) else entries
+                // Keep Home out of the visible and predictive back stacks until setup is complete.
+                if (gate == AuthGate.Ready) entries else entries.drop(1)
             }
         )
     }

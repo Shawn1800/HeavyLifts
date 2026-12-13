@@ -73,7 +73,7 @@ internal fun OnboardingLayout(
     step: Int,
     title: String,
     subtitle: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState,
     footer: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -108,15 +108,19 @@ internal fun OnboardingLayout(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.size(width = 54.dp, height = 48.dp),
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = OnboardingColors.Soft,
-                                contentColor = OnboardingColors.Ink,
-                            ),
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        if (onBack != null) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier.size(width = 54.dp, height = 48.dp),
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    containerColor = OnboardingColors.Soft,
+                                    contentColor = OnboardingColors.Ink,
+                                ),
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            }
+                        } else {
+                            Spacer(Modifier.size(width = 54.dp, height = 48.dp))
                         }
 
                         OnboardingStepProgress(current = step)

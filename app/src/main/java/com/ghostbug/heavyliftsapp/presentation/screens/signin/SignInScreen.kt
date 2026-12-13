@@ -4,7 +4,6 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -35,12 +34,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ghostbug.heavyLifts.R
+import com.ghostbug.heavyliftsapp.presentation.ui.components.BeanMascot
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
@@ -77,10 +76,10 @@ fun SignInScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(72.dp))
-            BrandMark()
+            Spacer(Modifier.height(24.dp))
+            BeanMascot(modifier = Modifier.size(220.dp))
 
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "HeavyLifts",
                 color = HeavyLiftsColors.Fg1,
@@ -134,15 +133,6 @@ fun SignInScreen(
             Spacer(Modifier.height(48.dp))
         }
     }
-}
-
-@Composable
-private fun BrandMark() {
-    Image(
-        painter = painterResource(R.mipmap.heavylifts_logo),
-        contentDescription = null,
-        modifier = Modifier.size(80.dp)
-    )
 }
 
 // ─── Google sign-in (orange pill) ──────────────────────────────────────────

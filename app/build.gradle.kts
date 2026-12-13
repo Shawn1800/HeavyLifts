@@ -109,6 +109,10 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     implementation("androidx.compose.ui:ui-text-google-fonts:1.6.0")
-    implementation("app.getfourteen:sdk:1.0.0")
+    implementation("com.airbnb.android:lottie-compose:6.7.1")
+
+
+
+    implementation("app.getfourteen:sdk:1.0.0") // to be remove in prod
 
 }
