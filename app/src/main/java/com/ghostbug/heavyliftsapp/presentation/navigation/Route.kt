@@ -40,5 +40,8 @@ sealed interface Route : NavKey {
     data object AppearanceScreen : Route
 
     @Serializable
+    data object AboutScreen : Route
+
+    @Serializable
     data object ProfileScreen : Route
 }

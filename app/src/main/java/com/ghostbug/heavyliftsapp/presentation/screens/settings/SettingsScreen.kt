@@ -1,5 +1,6 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
@@ -48,14 +50,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ghostbug.heavyLifts.BuildConfig
 import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
@@ -64,6 +70,7 @@ import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 internal fun SettingsScreen(
     onOpenProfile: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenAbout: () -> Unit,
     bottomBarPadding: Dp,
 ) {
     SettingsPage(
@@ -94,6 +101,77 @@ internal fun SettingsScreen(
                     iconColor = palette.OnInfoSoft,
                     onClick = onOpenAppearance,
                 )
+            }
+        }
+        item {
+            val colors = MaterialTheme.colorScheme
+            SettingsCard {
+                SettingsRow(
+                    title = stringResource(R.string.settings_about),
+                    description = stringResource(R.string.settings_about_description),
+                    icon = Icons.Filled.Info,
+                    iconBackground = colors.secondaryContainer,
+                    iconColor = colors.onSecondaryContainer,
+                    onClick = onOpenAbout,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AboutScreen(onBack: () -> Unit) {
+    SettingsPage(
+        title = stringResource(R.string.settings_about),
+        onBack = onBack,
+    ) {
+        item {
+            val colors = MaterialTheme.colorScheme
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.gem2),
+                    contentDescription = null,
+                    modifier = Modifier.size(112.dp).clip(CircleShape),
+                )
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.onSurface,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        item {
+            SettingsCard {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_about_thanks),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_about_message),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

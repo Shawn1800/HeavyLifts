@@ -1,5 +1,10 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.log_workout
 
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.domain.model.OneRepMaxEntity
@@ -10,6 +15,8 @@ import com.ghostbug.heavyliftsapp.domain.repository.OneRepMaxRepository
 import com.ghostbug.heavyliftsapp.domain.repository.WorkoutRepository
 import com.ghostbug.heavyliftsapp.domain.usecase.OneRepMaxUseCase
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.ProgressLoadState
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -24,12 +31,51 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.time.Duration.Companion.seconds
 
 @RunWith(AndroidJUnit4::class)
 class LogWorkoutScreenTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun finishingAfterDeletingTheLastSetKeepsTheWorkoutEmpty() {
+        val exercise = ExerciseEntity(id = 1L, exerciseName = "Squat", category = "Legs")
+        val date = System.currentTimeMillis()
+        val workoutRepository = InMemoryWorkoutRepository().apply {
+            rejectInsert = false
+            savedSets += WorkoutEntryEntity(
+                id = 1L,
+                exerciseId = exercise.id,
+                weight = 80f,
+                reps = 5,
+                sets = 1,
+                date = date,
+                userId = "",
+            )
+        }
+        val viewModel = createViewModel(exercise, workoutRepository)
+        val finished = AtomicBoolean(false)
+        composeRule.setContent {
+            Demo103Theme {
+                LogWorkoutScreen(
+                    exerciseId = exercise.id,
+                    dateMillis = date,
+                    logWorkoutViewModel = viewModel,
+                    onBack = { finished.set(true) },
+                )
+            }
+        }
+
+        composeRule.onNodeWithContentDescription("Delete set").performScrollTo().performClick()
+        composeRule.onNodeWithText("Finish lift").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { finished.get() }
+        composeRule.runOnIdle { assertTrue(workoutRepository.savedSets.isEmpty()) }
+    }
+
     @Test
     fun retriesMultipleSetsAndAppendsToTheReopenedLift() = runBlocking {
         withContext(Dispatchers.Main) {
@@ -159,7 +205,9 @@ class LogWorkoutScreenTest {
         override suspend fun getWorkoutsByExercise(exerciseId: Long) = savedSets.toList()
 
         override suspend fun getWorkoutByDate(date: Long): List<WorkoutWithExercise> = emptyList()
-        override suspend fun deleteSetById(id: Long) = Unit
+        override suspend fun deleteSetById(id: Long) {
+            savedSets.removeAll { it.id == id }
+        }
         override suspend fun getMaxWeightByExercise(exerciseId: Long): Float? = null
     }
 

@@ -2,6 +2,7 @@ package com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,11 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,19 +80,38 @@ internal fun ExerciseSelectionSheetContent(
     Column(modifier = modifier.fillMaxSize()) {
         SelectionTopBar(onClose = onClose)
 
+        if (state.categories.isNotEmpty()) {
+            ExerciseCategoryPills(
+                categories = state.categories,
+                selectedCategory = state.selectedCategory,
+                onCategorySelected = { category ->
+                    viewModel.onEvent(
+                        if (category == null) ExerciseEvent.OnClearCategory
+                        else ExerciseEvent.OnSelectCategory(category)
+                    )
+                },
+            )
+        }
+
         ExerciseSearchField(
             query = state.searchQuery,
             onQueryChange = { viewModel.onEvent(ExerciseEvent.OnSearchQueryChange(it)) }
         )
 
-        ExerciseSectionHeader(
-            count = if (!state.isSearching) state.exercises.size else null
-        )
-
-        Box(modifier = Modifier.weight(1f)) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(HeavyLiftsColors.BgElevated)
+        ) {
             when {
                 state.isSearching -> ExerciseLoadingIndicator()
-                state.exercises.isEmpty() -> ExerciseEmptyState(hasQuery = state.searchQuery.isNotEmpty())
+                state.exercises.isEmpty() -> ExerciseEmptyState(
+                    hasQuery = state.searchQuery.isNotBlank(),
+                    hasCategory = state.selectedCategory != null,
+                )
                 else -> ExerciseList(
                     exercises = state.exercises,
                     onClickExercise = { viewModel.onEvent(ExerciseEvent.OnAddExercise(it)) }
@@ -182,34 +207,56 @@ private fun ExerciseSearchField(
     )
 }
 
-// ─── Section Label ────────────────────────────────────────────────────────────
-
 @Composable
-private fun ExerciseSectionHeader(count: Int?) {
+private fun ExerciseCategoryPills(
+    categories: List<String>,
+    selectedCategory: String?,
+    onCategorySelected: (String?) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .selectableGroup()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = "Exercises",
-            color = HeavyLiftsColors.Fg1,
-            style = MaterialTheme.typography.titleLarge
+        ExerciseCategoryPill(
+            label = stringResource(R.string.exercise_category_all),
+            selected = selectedCategory == null,
+            onClick = { onCategorySelected(null) },
         )
-
-        count?.let {
-            Text(
-                text = "$it",
-                modifier = Modifier
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                color = HeavyLiftsColors.Fg2,
-                fontFamily = HeavyLiftsType.Body,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+        categories.forEach { category ->
+            ExerciseCategoryPill(
+                label = category,
+                selected = selectedCategory == category,
+                onClick = { onCategorySelected(category) },
             )
         }
+    }
+}
+
+@Composable
+private fun ExerciseCategoryPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(if (selected) HeavyLiftsColors.AccentStrong else HeavyLiftsColors.BgChip)
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (selected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg1,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
     }
 }
 
@@ -224,7 +271,7 @@ fun ExerciseList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)
+        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 32.dp)
     ) {
         items(items = exercises, key = { it.id }) { exercise ->
             ExerciseCard(
@@ -331,7 +378,7 @@ private fun ExerciseLoadingIndicator() {
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
 @Composable
-private fun ExerciseEmptyState(hasQuery: Boolean) {
+private fun ExerciseEmptyState(hasQuery: Boolean, hasCategory: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxSize(),
@@ -359,13 +406,17 @@ private fun ExerciseEmptyState(hasQuery: Boolean) {
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = if (hasQuery) "No matches" else "No exercises yet",
+                text = if (hasQuery || hasCategory) "No matches" else "No exercises yet",
                 color = HeavyLiftsColors.Fg1,
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (hasQuery) "Try a different search term." else "Exercises will appear here when available.",
+                text = when {
+                    hasQuery -> "Try a different search term."
+                    hasCategory -> stringResource(R.string.exercise_category_empty)
+                    else -> "Exercises will appear here when available."
+                },
                 color = HeavyLiftsColors.Fg2,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center

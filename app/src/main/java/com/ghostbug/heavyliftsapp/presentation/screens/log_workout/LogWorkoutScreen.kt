@@ -135,10 +135,11 @@ private fun LogWorkoutContent(
 ) {
     var weightValue by remember { mutableStateOf(TextFieldValue("1.0")) }
     var repsValue by remember { mutableStateOf(TextFieldValue("20")) }
-    var inputChanged by remember { mutableStateOf(false) }
+    val clearedSets = state.hasDeletedSet && state.sets.isEmpty()
+    var inputChanged by remember(clearedSets) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val repsFocusRequester = remember { FocusRequester() }
-    val canEdit = state.exercise != null && !state.isSaving
+    val canEdit = state.exercise != null && !state.isUpdatingSets
 
     LaunchedEffect(state.exercise?.id, state.dateMillis) {
         val lastSet = state.sets.lastOrNull()
@@ -305,7 +306,7 @@ private fun LogWorkoutContent(
                     state.sets.forEach { set ->
                         LoggedSetRow(
                             set = set,
-                            deleteEnabled = !state.isSaving,
+                            deleteEnabled = !state.isUpdatingSets,
                             onDelete = { onEvent(LogWorkoutEvent.DeleteSet(set.id)) }
                         )
                     }
@@ -330,7 +331,7 @@ private fun LogWorkoutContent(
             Button(
                 onClick = {
                     focusManager.clearFocus()
-                    val saveEvent = if (state.sets.isEmpty() || inputChanged) {
+                    val saveEvent = if (inputChanged || (state.sets.isEmpty() && !clearedSets)) {
                         LogWorkoutEvent.SaveWorkout(weightValue.text, repsValue.text)
                     } else {
                         LogWorkoutEvent.SaveWorkout()

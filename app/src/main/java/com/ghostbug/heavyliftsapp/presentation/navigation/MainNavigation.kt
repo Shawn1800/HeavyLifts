@@ -55,6 +55,7 @@ import com.ghostbug.heavyliftsapp.presentation.screens.progress.progressViewMode
 import com.ghostbug.heavyliftsapp.presentation.screens.root.AuthGate
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModelFactory
+import com.ghostbug.heavyliftsapp.presentation.screens.settings.AboutScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.settings.AppearanceScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.settings.SettingsScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.signin.SignInScreen
@@ -348,6 +349,11 @@ fun MainNavigation(
                                     navigator.navigate(Route.AppearanceScreen)
                                 }
                             },
+                            onOpenAbout = {
+                                if (navigationState.currentRoute == Route.SettingsScreen) {
+                                    navigator.navigate(Route.AboutScreen)
+                                }
+                            },
                             bottomBarPadding = innerPadding.calculateBottomPadding(),
                         )
                     }
@@ -358,6 +364,10 @@ fun MainNavigation(
                             onAppearanceChange = onAppearanceChange,
                             onBack = navigator::goBack,
                         )
+                    }
+
+                    entry<Route.AboutScreen> {
+                        AboutScreen(onBack = navigator::goBack)
                     }
 
                     entry<Route.ProfileScreen> {

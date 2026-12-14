@@ -2,6 +2,7 @@ package com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.domain.repository.ExerciseRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -26,7 +27,7 @@ class ExerciseViewModel(
 
     private val _searchQuery = MutableStateFlow("")
     private val _selectedCategory = MutableStateFlow<String?>(null)
-    private val _isSearching = MutableStateFlow(false)
+    private val _categories = MutableStateFlow<Map<String, List<String>>?>(null)
 
     private val _uiEvent = MutableSharedFlow<ExerciseUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
@@ -39,47 +40,75 @@ class ExerciseViewModel(
         _selectedCategory
     ) { query, category ->
         query to category
-    }.onEach {
-        _isSearching.value = true
     }.flatMapLatest { (query, category) ->
-        flow {
-            try {
-                val result = when {
-                    query.isNotBlank() && category != null ->
-                        repository.searchExerciseByCategory(query, category)
-                    query.isNotBlank() ->
-                        repository.searchExercises(query)
-                    category != null ->
-                        repository.getExerciseByCategory(category)
-                    else ->
-                        repository.getAllExercises()
+        flow<FilterResult?> {
+            val exercises = try {
+                val isUnfiltered = query.isBlank() && category == null
+                val catalog = if (isUnfiltered || _categories.value == null) {
+                    loadCatalog()
+                } else {
+                    emptyList()
                 }
-                emit(result)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                emit(emptyList()) // Emit empty on error to avoid crashing the flow
-            } finally {
-                _isSearching.value = false
+
+                when {
+                    category != null -> _categories.value?.get(category).orEmpty()
+                        .flatMap { storedCategory ->
+                            if (query.isBlank()) repository.getExerciseByCategory(storedCategory)
+                            else repository.searchExerciseByCategory(query, storedCategory)
+                        }
+                        .distinctBy { it.id }
+                    query.isNotBlank() -> repository.searchExercises(query)
+                    else -> catalog
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
             }
+            emit(FilterResult(query, category, exercises))
+        }.onStart { emit(null) }
+    }
+
+    private suspend fun loadCatalog(): List<ExerciseEntity> {
+        return try {
+            repository.getAllExercises().also { exercises ->
+                _categories.value = exercises.map { it.category }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .groupBy { it.trim().lowercase().replaceFirstChar(Char::titlecase) }
+                    .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
         }
     }
 
     val state: StateFlow<ExerciseState> = combine(
         _searchQuery,
         _selectedCategory,
-        _isSearching,
+        _categories,
         filteredExercises
-    ) { query, category, searching, exercises ->
+    ) { query, category, categories, result ->
+        val matchingResult = result?.takeIf { it.query == query && it.category == category }
         ExerciseState(
-            exercises = exercises,
+            exercises = matchingResult?.exercises.orEmpty(),
             searchQuery = query,
             selectedCategory = category,
-            isSearching = searching
+            isSearching = matchingResult == null,
+            categories = categories.orEmpty().keys.toList(),
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ExerciseState()
+        initialValue = ExerciseState(isSearching = true)
+    )
+
+    private data class FilterResult(
+        val query: String,
+        val category: String?,
+        val exercises: List<ExerciseEntity>,
     )
 
     fun onEvent(event: ExerciseEvent) {
@@ -94,6 +123,12 @@ class ExerciseViewModel(
                 _selectedCategory.value = null
             }
             is ExerciseEvent.OnAddExercise -> {
+                val currentState = state.value
+                if (currentState.searchQuery != _searchQuery.value ||
+                    currentState.selectedCategory != _selectedCategory.value ||
+                    currentState.exercises.none { it.id == event.exercise.id }
+                ) return
+
                 viewModelScope.launch {
                     _uiEvent.emit(ExerciseUiEvent.AddExercise(exercise = event.exercise))
                 }

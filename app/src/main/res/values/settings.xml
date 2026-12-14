@@ -10,4 +10,9 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_system">Follow system</string>
     <string name="settings_back">Back to Settings</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_description">App information and version</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_thanks">Thanks for training with HeavyLifts</string>
+    <string name="settings_about_message">Log your lifts, track personal records, and see how your strength changes over time.</string>
 </resources>

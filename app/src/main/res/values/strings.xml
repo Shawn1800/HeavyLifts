@@ -9,4 +9,6 @@
     <string name="home">Home</string>
     <string name="nav_progress">Progress</string>
     <string name="add_exercise">Add exercise</string>
+    <string name="exercise_category_all">All</string>
+    <string name="exercise_category_empty">Try another category.</string>
 </resources>

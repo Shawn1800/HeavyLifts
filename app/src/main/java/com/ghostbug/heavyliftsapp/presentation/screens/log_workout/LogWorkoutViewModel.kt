@@ -59,6 +59,7 @@ class LogWorkoutViewModel(
             it.copy(
                 exercise = null,
                 sets = emptyList(),
+                hasDeletedSet = false,
                 dateMillis = event.dateMillis,
                 progress = ProgressLoadState.Loading,
             )
@@ -101,7 +102,7 @@ class LogWorkoutViewModel(
 
     private fun handleAddSet(exerciseId: Long, weightStr: String, repsStr: String) {
         val currentState = _state.value
-        if (currentState.isSaving || currentState.exercise?.id != exerciseId) return
+        if (currentState.isUpdatingSets || currentState.exercise?.id != exerciseId) return
 
         val newSet = createDraftSet(currentState, exerciseId, weightStr, repsStr)
         if (newSet == null) {
@@ -113,24 +114,31 @@ class LogWorkoutViewModel(
     }
 
     private fun handleDeleteSet(id: Long) {
-        if (_state.value.isSaving) return
-        if (id < 0) {
-            _state.update { state -> state.copy(sets = state.sets.filter { it.id != id }) }
+        val currentState = _state.value
+        val exerciseId = currentState.exercise?.id ?: return
+        if (currentState.isUpdatingSets || currentState.sets.none { it.id == id }) return
+        val updatedSets = currentState.sets.filter { it.id != id }
+
+        if (id <= 0L) {
+            _state.update { it.copy(sets = updatedSets, hasDeletedSet = true) }
             return
         }
 
+        _state.update { it.copy(isUpdatingSets = true) }
         viewModelScope.launch {
             try {
-                if (id > 0) workoutRepository.deleteSetById(id)
-                
-                val updatedSets = _state.value.sets.filter { it.id != id }
-                _state.update { it.copy(sets = updatedSets) }
+                workoutRepository.deleteSetById(id)
 
-                val exerciseId = _state.value.exercise?.id ?: return@launch
-                val normalizedDate = getNormalizedDate(_state.value.dateMillis)
-                loadExerciseProgress(exerciseId)
+                val openWorkout = _state.value
+                if (openWorkout.exercise?.id == exerciseId &&
+                    openWorkout.dateMillis == currentState.dateMillis
+                ) {
+                    _state.update { it.copy(sets = updatedSets, hasDeletedSet = true) }
+                    loadExerciseProgress(exerciseId)
+                }
 
-                if (updatedSets.isEmpty()) {
+                val normalizedDate = getNormalizedDate(currentState.dateMillis)
+                if (updatedSets.none { it.id > 0L }) {
                     oneRepMaxRepository.deleteOneRepMax(exerciseId, normalizedDate)
                 } else {
                     oneRepMaxUseCase(exerciseId, normalizedDate, updatedSets)
@@ -138,6 +146,8 @@ class LogWorkoutViewModel(
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 sendSnackbar("Error deleting: ${e.message}")
+            } finally {
+                _state.update { it.copy(isUpdatingSets = false) }
             }
         }
     }
@@ -173,7 +183,7 @@ class LogWorkoutViewModel(
     private fun saveWorkout(currentWeightStr: String?, currentRepsStr: String?) {
         val currentState = _state.value
         val exerciseId = currentState.exercise?.id ?: return
-        if (currentState.isSaving) return
+        if (currentState.isUpdatingSets) return
 
         val pendingSet = if (currentWeightStr != null || currentRepsStr != null) {
             val set = createDraftSet(currentState, exerciseId, currentWeightStr, currentRepsStr)
@@ -190,12 +200,12 @@ class LogWorkoutViewModel(
         val newSets = (currentState.sets.filter { it.id <= 0L } + listOfNotNull(pendingSet))
             .map { it.copy(id = 0L, date = dateToSave) }
 
-        if (newSets.isEmpty() && currentState.sets.isEmpty()) {
+        if (newSets.isEmpty() && currentState.sets.isEmpty() && !currentState.hasDeletedSet) {
             sendSnackbar("Add at least 1 set")
             return
         }
 
-        _state.update { it.copy(isSaving = true) }
+        _state.update { it.copy(isUpdatingSets = true) }
         viewModelScope.launch {
             try {
                 if (newSets.isNotEmpty()) {
@@ -207,7 +217,7 @@ class LogWorkoutViewModel(
                 sendSnackbar("Error saving: ${e.message}")
                 return@launch
             } finally {
-                _state.update { it.copy(isSaving = false) }
+                _state.update { it.copy(isUpdatingSets = false) }
             }
 
             _uiEvent.emit(LogWorkoutUiEvent.NavBackToHome)
