@@ -29,12 +29,16 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @RunWith(AndroidJUnit4::class)
 class LogWorkoutScreenTest {
@@ -205,6 +209,19 @@ class LogWorkoutScreenTest {
         override suspend fun getWorkoutsByExercise(exerciseId: Long) = savedSets.toList()
 
         override suspend fun getWorkoutByDate(date: Long): List<WorkoutWithExercise> = emptyList()
+
+        override suspend fun getSetCountsByDate(
+            start: LocalDate,
+            endExclusive: LocalDate,
+        ): Map<LocalDate, Int> {
+            val zone = TimeZone.currentSystemDefault()
+            return savedSets.asSequence()
+                .map { Instant.fromEpochMilliseconds(it.date).toLocalDateTime(zone).date }
+                .filter { it in start..<endExclusive }
+                .groupingBy { it }
+                .eachCount()
+        }
+
         override suspend fun deleteSetById(id: Long) {
             savedSets.removeAll { it.id == id }
         }

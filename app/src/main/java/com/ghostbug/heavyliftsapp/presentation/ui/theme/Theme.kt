@@ -1,6 +1,7 @@
 package com.ghostbug.heavyliftsapp.presentation.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -102,6 +103,7 @@ fun Demo103Theme(darkMode: Boolean = false, content: @Composable () -> Unit) {
     val palette = if (darkMode) DarkPalette else LightPalette
     CompositionLocalProvider(LocalHeavyLiftsPalette provides palette) {
         MaterialTheme(
+            motionScheme = MotionScheme.expressive(),
             colorScheme = if (darkMode) DarkScheme else LightScheme,
             typography = HeavyLiftsTypography,
             shapes = HeavyLiftsShapes,

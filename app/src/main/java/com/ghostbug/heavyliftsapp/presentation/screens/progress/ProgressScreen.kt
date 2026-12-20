@@ -2,8 +2,11 @@ package com.ghostbug.heavyliftsapp.presentation.screens.progress
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.EmojiEvents
@@ -38,8 +40,8 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -76,7 +78,10 @@ import com.ghostbug.heavyliftsapp.domain.model.ProgressMetric
 import com.ghostbug.heavyliftsapp.domain.model.ProgressRange
 import com.ghostbug.heavyliftsapp.domain.model.ProgressSession
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SelectionSheet
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetBadgeShape
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SheetSelectionCheck
+import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
 import java.text.NumberFormat
@@ -248,13 +253,17 @@ private fun ExerciseHeader(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExercisePickerSheet(
+internal fun ExercisePickerSheet(
     exercises: List<ExerciseEntity>,
     selectedExerciseId: Long?,
     onDismiss: () -> Unit,
     onSelect: (Long) -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = HeavyLiftsColors.BgElevated) {
+    SelectionSheet(
+        selected = selectedExerciseId,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+    ) { currentId, select ->
         Text(
             text = stringResource(R.string.progress_select_exercise),
             modifier = Modifier.padding(start = 24.dp, bottom = 12.dp).semantics { heading() },
@@ -267,18 +276,29 @@ private fun ExercisePickerSheet(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items(exercises, key = { it.id }) { exercise ->
-                val selected = exercise.id == selectedExerciseId
+                val selected = exercise.id == currentId
+                val interactions = remember { MutableInteractionSource() }
+                val colors = MaterialTheme.colorScheme
+                val background by animateColorAsState(
+                    if (selected) colors.primaryContainer else colors.surface,
+                    MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "Exercise selection",
+                )
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = background),
                     headlineContent = { Text(exercise.exerciseName) },
                     supportingContent = { Text(exercise.category) },
-                    trailingContent = if (selected) {
-                        { Icon(Icons.Default.Check, contentDescription = null, tint = HeavyLiftsColors.NavyStrong) }
-                    } else {
-                        null
-                    },
+                    trailingContent = { SheetSelectionCheck(selected, tint = HeavyLiftsColors.NavyStrong) },
                     modifier = Modifier
+                        .sheetPress(interactions)
                         .clip(MaterialTheme.shapes.medium)
-                        .selectable(selected, role = Role.RadioButton, onClick = { onSelect(exercise.id) })
+                        .selectable(
+                            selected = selected,
+                            interactionSource = interactions,
+                            indication = LocalIndication.current,
+                            role = Role.RadioButton,
+                            onClick = { select(exercise.id) },
+                        )
                 )
             }
         }

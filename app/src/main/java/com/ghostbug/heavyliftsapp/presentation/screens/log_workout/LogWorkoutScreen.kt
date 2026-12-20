@@ -345,13 +345,12 @@ private fun LogWorkoutContent(
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = HeavyLiftsColors.Navy,
-                    contentColor = Color.White
+                    contentColor = HeavyLiftsColors.BgElevated
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
             ) {
                 Text(
                     text = "Finish lift",
-                    color = Color.Black,
                     fontFamily = HeavyLiftsType.Body,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
@@ -360,8 +359,7 @@ private fun LogWorkoutContent(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = Color.Black
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }

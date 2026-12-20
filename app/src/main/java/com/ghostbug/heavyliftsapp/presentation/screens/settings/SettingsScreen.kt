@@ -1,8 +1,11 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.settings
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
@@ -37,7 +39,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -46,6 +47,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +65,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ghostbug.heavyLifts.BuildConfig
 import com.ghostbug.heavyLifts.R
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SelectionSheet
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SheetSelectionCheck
+import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 
@@ -356,21 +361,20 @@ private fun SettingsRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ThemePicker(
+internal fun ThemePicker(
     appearance: AppAppearance,
     onSelect: (AppAppearance) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = colors.surfaceContainer,
-        contentColor = colors.onSurface,
+    SelectionSheet(
+        selected = appearance,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
-    ) {
+    ) { selectedAppearance, select ->
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 20.dp),
@@ -393,8 +397,8 @@ private fun ThemePicker(
                     AppAppearance.entries.forEach { option ->
                         ThemeOption(
                             option = option,
-                            selected = option == appearance,
-                            onSelect = { onSelect(option) },
+                            selected = option == selectedAppearance,
+                            onSelect = { select(option) },
                         )
                     }
                 }
@@ -406,17 +410,35 @@ private fun ThemePicker(
 @Composable
 private fun ThemeOption(option: AppAppearance, selected: Boolean, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val interactions = remember { MutableInteractionSource() }
+    val motion = MaterialTheme.motionScheme
+    val background by animateColorAsState(
+        if (selected) colors.primaryContainer else colors.background,
+        motion.fastEffectsSpec(),
+        label = "Theme option background",
+    )
+    val foreground by animateColorAsState(
+        if (selected) colors.onPrimaryContainer else colors.onSurface,
+        motion.fastEffectsSpec(),
+        label = "Theme option content",
+    )
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().sheetPress(interactions),
         shape = MaterialTheme.shapes.medium,
-        color = if (selected) colors.primaryContainer else colors.background,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        color = background,
+        contentColor = foreground,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+                .selectable(
+                    selected = selected,
+                    interactionSource = interactions,
+                    indication = LocalIndication.current,
+                    role = Role.RadioButton,
+                    onClick = onSelect,
+                )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -432,9 +454,7 @@ private fun ThemeOption(option: AppAppearance, selected: Boolean, onSelect: () -
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
             )
-            if (selected) {
-                Icon(imageVector = Icons.Filled.Check, contentDescription = null)
-            }
+            SheetSelectionCheck(selected, tint = foreground)
         }
     }
 }

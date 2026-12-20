@@ -1,8 +1,11 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +58,7 @@ import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExerciseCategoryIcon
+import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
 
@@ -242,18 +247,37 @@ private fun ExerciseCategoryPill(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val interactions = remember { MutableInteractionSource() }
+    val motion = MaterialTheme.motionScheme
+    val background by animateColorAsState(
+        if (selected) HeavyLiftsColors.AccentStrong else HeavyLiftsColors.BgChip,
+        motion.fastEffectsSpec(),
+        label = "Category background",
+    )
+    val foreground by animateColorAsState(
+        if (selected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg1,
+        motion.fastEffectsSpec(),
+        label = "Category text",
+    )
     Box(
         modifier = Modifier
+            .sheetPress(interactions)
             .heightIn(min = 48.dp)
             .clip(CircleShape)
-            .background(if (selected) HeavyLiftsColors.AccentStrong else HeavyLiftsColors.BgChip)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .background(background)
+            .selectable(
+                selected = selected,
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Tab,
+                onClick = onClick,
+            )
             .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = if (selected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg1,
+            color = foreground,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
         )
@@ -290,12 +314,19 @@ private fun ExerciseCard(
     onClickExercise: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactions = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .sheetPress(interactions)
             .clip(RoundedCornerShape(28.dp))
             .background(HeavyLiftsColors.BgChip)
-            .clickable { onClickExercise() }
+            .clickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClickExercise,
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

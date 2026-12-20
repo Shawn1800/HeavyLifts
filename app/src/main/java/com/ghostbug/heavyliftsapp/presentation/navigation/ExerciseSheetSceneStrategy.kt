@@ -16,24 +16,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.NavMetadataKey
-import androidx.navigation3.runtime.get
-import androidx.navigation3.runtime.metadata
 import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveSheetHandle
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 
 internal object ExerciseSheetSceneStrategy : SceneStrategy<NavKey> {
-    private object ExerciseSheetKey : NavMetadataKey<Boolean>
+    private const val EXERCISE_SHEET_KEY = "is_exercise_sheet"
 
-    val entryMetadata = metadata { put(ExerciseSheetKey, true) }
+    val entryMetadata: Map<String, Any> = mapOf(EXERCISE_SHEET_KEY to true)
 
     override fun SceneStrategyScope<NavKey>.calculateScene(
         entries: List<NavEntry<NavKey>>,
     ): OverlayScene<NavKey>? {
         val entry = entries.lastOrNull() ?: return null
-        if (entry.metadata[ExerciseSheetKey] != true || entries.size < 2) return null
+        if ((entry.metadata[EXERCISE_SHEET_KEY] != true) || (entries.size < 2)) return null
 
         return ExerciseSheetScene(
             entry = entry,
@@ -50,9 +48,9 @@ private data class ExerciseSheetScene(
     private val onBack: () -> Unit,
 ) : OverlayScene<NavKey> {
 
-    override val key = entry.contentKey
-    override val entries = listOf(entry)
-    override val overlaidEntries = previousEntries
+    override val key: Any = entry.contentKey
+    override val entries: List<NavEntry<NavKey>> = listOf(entry)
+    override val overlaidEntries: List<NavEntry<NavKey>> = previousEntries
     private var sheetState: SheetState? = null
 
     override val content: @Composable () -> Unit = {
@@ -66,6 +64,7 @@ private data class ExerciseSheetScene(
             onDismissRequest = onBack,
             sheetState = state,
             containerColor = HeavyLiftsColors.BgElevated,
+            dragHandle = { ExpressiveSheetHandle() },
         ) {
             val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             LaunchedEffect(keyboardVisible) {
@@ -75,9 +74,5 @@ private data class ExerciseSheetScene(
                 entry.Content()
             }
         }
-    }
-
-    override suspend fun onRemove() {
-        sheetState?.hide()
     }
 }

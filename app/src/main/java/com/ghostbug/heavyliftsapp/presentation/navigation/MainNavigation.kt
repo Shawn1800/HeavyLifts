@@ -253,7 +253,7 @@ fun MainNavigation(
             },
 
 
-            sceneStrategies = listOf(ExerciseSheetSceneStrategy),
+            sceneStrategy = ExerciseSheetSceneStrategy,
             entries = navigationState.toEntries(
                 entryProvider {
                     entry<Route.HomeScreen> {
