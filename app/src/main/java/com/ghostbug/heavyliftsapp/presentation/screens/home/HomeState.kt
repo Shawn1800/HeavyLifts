@@ -11,6 +11,9 @@ data class HomeState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val workouts: List<GroupedWorkout> = emptyList(),
+    val setCounts: Map<LocalDate, Int> = emptyMap(),
+    val isCalendarLoading: Boolean = false,
+    val calendarLoadFailed: Boolean = false,
 ) {
     val isTodaySelected: Boolean
         get() = selectedDate == Clock.System.todayIn(TimeZone.currentSystemDefault())

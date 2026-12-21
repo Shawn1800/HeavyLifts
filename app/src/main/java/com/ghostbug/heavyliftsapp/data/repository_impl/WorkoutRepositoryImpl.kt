@@ -14,6 +14,11 @@ import io.github.jan.supabase.postgrest.query.Count
 import io.github.jan.supabase.postgrest.query.Order
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.ZoneId
 
@@ -63,6 +68,55 @@ class WorkoutRepositoryImpl(
                 }
                 .decodeList<WorkoutWithExerciseDto>()
                 .map { it.toDomain() }
+        }
+    }
+
+    @Serializable
+    private data class LoggedSetDate(val id: Long, val date: kotlin.time.Instant)
+
+    override suspend fun getSetCountsByDate(
+        start: LocalDate,
+        endExclusive: LocalDate,
+    ): Map<LocalDate, Int> {
+        if (start >= endExclusive) return emptyMap()
+        val userId = currentUserId ?: return emptyMap()
+        val zone = TimeZone.currentSystemDefault()
+        val from = start.atStartOfDayIn(zone).toString()
+        val until = endExclusive.atStartOfDayIn(zone).toString()
+
+        return withContext(Dispatchers.IO) {
+            val counts = mutableMapOf<LocalDate, Int>()
+            var afterId: Long? = null
+            var total: Long? = null
+            var seen = 0L
+            while (true) {
+                val cursor = afterId
+                val result = postgrest.from(TABLE_WORKOUT_ENTRIES)
+                    .select(Columns.list(COLUMN_ID, COLUMN_DATE)) {
+                        if (cursor == null) count(Count.EXACT)
+                        filter {
+                            eq(COLUMN_USER_ID, userId)
+                            and {
+                                gte(COLUMN_DATE, from)
+                                lt(COLUMN_DATE, until)
+                            }
+                            cursor?.let { gt(COLUMN_ID, it) }
+                        }
+                        order(COLUMN_ID, Order.ASCENDING)
+                        limit(HISTORY_PAGE_SIZE.toLong())
+                    }
+                if (cursor == null) total = result.countOrNull()
+                val page = result.decodeList<LoggedSetDate>()
+                if (page.isEmpty()) break
+                for ((_, timestamp) in page) {
+                    val day = timestamp.toLocalDateTime(zone).date
+                    counts[day] = counts.getOrDefault(day, 0) + 1
+                }
+                seen += page.size
+                if ((total != null) && (seen >= total)) break
+                afterId = page.last().id
+            }
+            counts
         }
     }
 

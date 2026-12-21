@@ -1,16 +1,16 @@
 package com.ghostbug.heavyliftsapp.presentation.navigation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
@@ -32,13 +33,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,10 +49,14 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
+
+private val TabSize = 48.dp
+private val TabSpacing = 4.dp
 
 @Composable
 fun BottomNavigationBar(
@@ -58,17 +65,22 @@ fun BottomNavigationBar(
     modifier: Modifier = Modifier,
     onAddExercise: (() -> Unit)? = null,
 ) {
+    val motion = MaterialTheme.motionScheme
+    val addAction = onAddExercise.takeIf { selectedKey == Route.HomeScreen }
+    val indicatorColor = MaterialTheme.colorScheme.primary
+    val selectedIndex by animateFloatAsState(
+        targetValue = TOP_LEVEL_DESTINATIONS.keys.indexOf(selectedKey).toFloat(),
+        animationSpec = motion.defaultSpatialSpec(),
+        label = "navIndicatorIndex",
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 18.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(
                 shape = CircleShape,
                 color = HeavyLiftsColors.NavBackground,
@@ -78,9 +90,24 @@ fun BottomNavigationBar(
                 Row(
                     modifier = Modifier
                         .selectableGroup()
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .drawBehind {
+                            // Only the labels change width. The remaining space is the pill,
+                            // even while two labels are transitioning or the bar is constrained.
+                            val step = TabSize.roundToPx() + TabSpacing.roundToPx()
+                            val travel = step * (TOP_LEVEL_DESTINATIONS.size - 1)
+                            val width = (size.width - travel).coerceAtLeast(0f)
+                            val start = selectedIndex * step
+                            val x = if (layoutDirection == LayoutDirection.Ltr) start else travel - start
+                            drawRoundRect(
+                                color = indicatorColor,
+                                topLeft = Offset(x, 0f),
+                                size = Size(width, size.height),
+                                cornerRadius = CornerRadius(size.height / 2),
+                            )
+                        },
+                    horizontalArrangement = Arrangement.spacedBy(TabSpacing),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TOP_LEVEL_DESTINATIONS.forEach { (route, item) ->
                         val selected = route == selectedKey
@@ -88,25 +115,60 @@ fun BottomNavigationBar(
                             item = item,
                             selected = selected,
                             onClick = { onSelectKey(route) },
-                            modifier = if (selected) Modifier.weight(1f, fill = false) else Modifier
+                            modifier = if (selected) Modifier.weight(1f, fill = false) else Modifier,
                         )
                     }
                 }
             }
-            if (selectedKey == Route.HomeScreen && onAddExercise != null) {
-                FloatingActionButton(
-                    onClick = onAddExercise,
-                    shape = MaterialTheme.shapes.medium,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(R.string.add_exercise),
-                    )
-                }
+            AnimatedVisibility(
+                visible = addAction != null,
+                enter = expandHorizontally(motion.fastSpatialSpec(), Alignment.Start, clip = false) +
+                    scaleIn(motion.fastSpatialSpec(), initialScale = 0.8f) +
+                    fadeIn(motion.fastEffectsSpec()),
+                exit = shrinkHorizontally(motion.fastSpatialSpec(), Alignment.Start, clip = false) +
+                    scaleOut(motion.fastSpatialSpec(), targetScale = 0.8f) +
+                    fadeOut(motion.fastEffectsSpec()),
+                label = "addExerciseVisibility",
+            ) {
+                AddExerciseButton(onClick = addAction)
             }
         }
+    }
+}
+
+@Composable
+private fun AddExerciseButton(onClick: (() -> Unit)?) {
+    val motion = MaterialTheme.motionScheme
+    val interactions = remember { MutableInteractionSource() }
+    val pressed by interactions.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "addExercisePress",
+    )
+    val radius by animateDpAsState(
+        targetValue = if (pressed || (onClick == null)) 28.dp else 22.dp,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "addExerciseCorner",
+    )
+    FloatingActionButton(
+        onClick = { onClick?.invoke() },
+        modifier = Modifier
+            .padding(start = 8.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .then(if (onClick == null) Modifier.clearAndSetSemantics {} else Modifier),
+        interactionSource = interactions,
+        shape = RoundedCornerShape(radius),
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Add,
+            contentDescription = stringResource(R.string.add_exercise),
+        )
     }
 }
 
@@ -120,23 +182,18 @@ private fun NavTabItem(
     val label = stringResource(item.labelRes)
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
+    val motion = MaterialTheme.motionScheme
     val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "tabPress"
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "tabPress",
     )
-    val iconScale = remember { Animatable(1f) }
-    LaunchedEffect(selected) {
-        if (selected) {
-            iconScale.snapTo(0.65f)
-            iconScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-        } else {
-            iconScale.snapTo(1f)
-        }
-    }
-
     val colors = MaterialTheme.colorScheme
-    val foreground = if (selected) colors.onPrimary else colors.onSurfaceVariant
+    val foreground by animateColorAsState(
+        targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+        animationSpec = motion.fastEffectsSpec(),
+        label = "tabForeground",
+    )
     Row(
         modifier = modifier
             .graphicsLayer {
@@ -144,44 +201,45 @@ private fun NavTabItem(
                 scaleY = pressScale
             }
             .clip(CircleShape)
-            .background(if (selected) colors.primary else Color.Transparent)
             .selectable(
                 selected = selected,
                 interactionSource = interactions,
                 indication = LocalIndication.current,
                 role = Role.Tab,
-                onClick = onClick
+                onClick = onClick,
             )
             .semantics { contentDescription = label }
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .sizeIn(minWidth = TabSize, minHeight = TabSize)
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = item.icon,
-            contentDescription = null,
-            tint = foreground,
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer {
-                    rotationZ = item.iconRotation
-                    scaleX = iconScale.value
-                    scaleY = iconScale.value
-                }
-        )
+        Box(
+            modifier = Modifier.size(width = TabSize, height = 24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = null,
+                tint = foreground,
+                modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = item.iconRotation },
+            )
+        }
         AnimatedVisibility(
             visible = selected,
-            enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-            exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+            enter = expandHorizontally(motion.defaultSpatialSpec(), Alignment.Start) +
+                fadeIn(motion.fastEffectsSpec()),
+            exit = shrinkHorizontally(motion.defaultSpatialSpec(), Alignment.Start) +
+                fadeOut(motion.fastEffectsSpec()),
+            label = "tabLabel",
         ) {
             Text(
                 text = label,
-                modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},
+                modifier = Modifier.padding(end = 12.dp).clearAndSetSemantics {},
                 style = MaterialTheme.typography.labelLarge,
-                color = colors.onPrimary,
+                color = foreground,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

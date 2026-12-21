@@ -1,7 +1,11 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,170 +15,143 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExerciseCategoryIcon
+import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
 
-// ─── Screen ───────────────────────────────────────────────────────────────────
-
 @Composable
-fun ExerciseSelectionScreen(
-    viewModel: ExerciseViewModel = viewModel(),
-    onNavigateToLogWorkout: (Long) -> Unit,
-    onBack: () -> Unit
+internal fun ExerciseSelectionSheetContent(
+    viewModel: ExerciseViewModel,
+    onExerciseSelected: (Long) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnExerciseSelected by rememberUpdatedState(onExerciseSelected)
+    val currentOnClose by rememberUpdatedState(onClose)
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(viewModel) {
         viewModel.uiEvent.collect { event ->
             when (event) {
-                is ExerciseUiEvent.AddExercise  -> onNavigateToLogWorkout(event.exercise.id)
-                is ExerciseUiEvent.NavigateBack -> onBack()
+                is ExerciseUiEvent.AddExercise -> currentOnExerciseSelected(event.exercise.id)
+                is ExerciseUiEvent.NavigateBack -> currentOnClose()
             }
         }
     }
 
-    Scaffold(
-        containerColor = HeavyLiftsColors.Bg
-    ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues)) {
-            ExerciseSelectionContent(
-                state = state,
-                onBack = onBack,
-                onEvent = { viewModel.onEvent(it) }
+    Column(modifier = modifier.fillMaxSize()) {
+        SelectionTopBar(onClose = onClose)
+
+        if (state.categories.isNotEmpty()) {
+            ExerciseCategoryPills(
+                categories = state.categories,
+                selectedCategory = state.selectedCategory,
+                onCategorySelected = { category ->
+                    viewModel.onEvent(
+                        if (category == null) ExerciseEvent.OnClearCategory
+                        else ExerciseEvent.OnSelectCategory(category)
+                    )
+                },
             )
         }
-    }
-}
 
-// ─── Content ──────────────────────────────────────────────────────────────────
-
-@Composable
-fun ExerciseSelectionContent(
-    state: ExerciseState,
-    onBack: () -> Unit,
-    onEvent: (ExerciseEvent) -> Unit
-) {
-    ExerciseSelectionLayout(
-        query = state.searchQuery,
-        isSearching = state.isSearching,
-        exercises = state.exercises,
-        onBack = onBack,
-        onQueryChange = { onEvent(ExerciseEvent.OnSearchQueryChange(it)) },
-        onAddExercise = { onEvent(ExerciseEvent.OnAddExercise(it)) }
-    )
-}
-
-// ─── Main Layout ──────────────────────────────────────────────────────────────
-
-@Composable
-fun ExerciseSelectionLayout(
-    query: String,
-    isSearching: Boolean,
-    exercises: List<ExerciseEntity>,
-    onBack: () -> Unit,
-    onQueryChange: (String) -> Unit,
-    onAddExercise: (ExerciseEntity) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(HeavyLiftsColors.Bg),
-    ) {
-        SelectionTopBar(onBack = onBack)
-
-        // ── Search field ──────────────────────────────────────────
         ExerciseSearchField(
-            query = query,
-            onQueryChange = onQueryChange
+            query = state.searchQuery,
+            onQueryChange = { viewModel.onEvent(ExerciseEvent.OnSearchQueryChange(it)) }
         )
 
-        ExerciseSectionHeader(
-            count = if (!isSearching) exercises.size else null
-        )
-
-        // ── Body ──────────────────────────────────────────────────
-        Box(modifier = Modifier.weight(1f)) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(HeavyLiftsColors.BgElevated)
+        ) {
             when {
-                isSearching -> ExerciseLoadingIndicator()
-                exercises.isEmpty() -> ExerciseEmptyState(hasQuery = query.isNotEmpty())
+                state.isSearching -> ExerciseLoadingIndicator()
+                state.exercises.isEmpty() -> ExerciseEmptyState(
+                    hasQuery = state.searchQuery.isNotBlank(),
+                    hasCategory = state.selectedCategory != null,
+                )
                 else -> ExerciseList(
-                    exercises = exercises,
-                    onClickExercise = onAddExercise
+                    exercises = state.exercises,
+                    onClickExercise = { viewModel.onEvent(ExerciseEvent.OnAddExercise(it)) }
                 )
             }
         }
     }
 }
 
-// ─── Top Bar ─────────────────────────────────────────────────────────────────
-
 @Composable
-private fun SelectionTopBar(onBack: () -> Unit) {
+private fun SelectionTopBar(onClose: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding( horizontal = 16.dp , vertical = 24.dp),
+            .padding(start = 24.dp, end = 16.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier
-                .size(48.dp)
-                .background(HeavyLiftsColors.BgElevated, CircleShape)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = HeavyLiftsColors.Navy,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-
         Text(
-            text = "Add exercise",
+            text = stringResource(R.string.add_exercise),
+            modifier = Modifier.weight(1f),
             color = HeavyLiftsColors.Fg1,
             fontFamily = HeavyLiftsType.Display,
             fontWeight = FontWeight.Bold,
-            fontSize = 40.sp,
-            letterSpacing = (-0.7).sp,
-            lineHeight = 46.sp
+            fontSize = 30.sp,
+            lineHeight = 36.sp
         )
+
+        IconButton(onClick = onClose) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(android.R.string.cancel),
+                tint = HeavyLiftsColors.Navy
+            )
+        }
     }
 }
 
@@ -224,45 +201,86 @@ private fun ExerciseSearchField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = HeavyLiftsColors.Fg1,
             unfocusedTextColor = HeavyLiftsColors.Fg1,
-            focusedBorderColor = HeavyLiftsColors.AccentStrong,
+            focusedBorderColor = HeavyLiftsColors.NavyStrong,
             unfocusedBorderColor = HeavyLiftsColors.BorderSubtle,
             focusedPlaceholderColor = HeavyLiftsColors.Fg3,
             unfocusedPlaceholderColor = HeavyLiftsColors.Fg3,
-            cursorColor = HeavyLiftsColors.AccentStrong,
+            cursorColor = HeavyLiftsColors.NavyStrong,
             focusedContainerColor = HeavyLiftsColors.BgOverlay,
             unfocusedContainerColor = HeavyLiftsColors.BgElevated,
         )
     )
 }
 
-// ─── Section Label ────────────────────────────────────────────────────────────
-
 @Composable
-private fun ExerciseSectionHeader(count: Int?) {
+private fun ExerciseCategoryPills(
+    categories: List<String>,
+    selectedCategory: String?,
+    onCategorySelected: (String?) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .selectableGroup()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = "Exercises",
-            color = HeavyLiftsColors.Fg1,
-            style = MaterialTheme.typography.titleLarge
+        ExerciseCategoryPill(
+            label = stringResource(R.string.exercise_category_all),
+            selected = selectedCategory == null,
+            onClick = { onCategorySelected(null) },
         )
-
-        count?.let {
-            Text(
-                text = "$it",
-                modifier = Modifier
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                color = HeavyLiftsColors.Fg2,
-                fontFamily = HeavyLiftsType.Body,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+        categories.forEach { category ->
+            ExerciseCategoryPill(
+                label = category,
+                selected = selectedCategory == category,
+                onClick = { onCategorySelected(category) },
             )
         }
+    }
+}
+
+@Composable
+private fun ExerciseCategoryPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val motion = MaterialTheme.motionScheme
+    val background by animateColorAsState(
+        if (selected) HeavyLiftsColors.AccentStrong else HeavyLiftsColors.BgChip,
+        motion.fastEffectsSpec(),
+        label = "Category background",
+    )
+    val foreground by animateColorAsState(
+        if (selected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.Fg1,
+        motion.fastEffectsSpec(),
+        label = "Category text",
+    )
+    Box(
+        modifier = Modifier
+            .sheetPress(interactions)
+            .heightIn(min = 48.dp)
+            .clip(CircleShape)
+            .background(background)
+            .selectable(
+                selected = selected,
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .padding(horizontal = 18.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = foreground,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
     }
 }
 
@@ -277,7 +295,7 @@ fun ExerciseList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)
+        contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 32.dp)
     ) {
         items(items = exercises, key = { it.id }) { exercise ->
             ExerciseCard(
@@ -296,26 +314,33 @@ private fun ExerciseCard(
     onClickExercise: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val interactions = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .sheetPress(interactions)
             .clip(RoundedCornerShape(28.dp))
-            .background(HeavyLiftsColors.BgElevated)
-            .clickable { onClickExercise() }
+            .background(HeavyLiftsColors.BgChip)
+            .clickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClickExercise,
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
+        ExerciseCategoryIcon(
+            category = exercise.category,
             modifier = Modifier
                 .size(54.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .background(HeavyLiftsColors.AccentSoft),
-            contentAlignment = Alignment.Center
+                .background(HeavyLiftsColors.AccentSoft)
         ) {
             Icon(
                 imageVector = Icons.Default.FitnessCenter,
                 contentDescription = null,
-                tint = HeavyLiftsColors.NavyStrong,
+                tint = HeavyLiftsColors.OnAccentSoft,
                 modifier = Modifier.size(25.dp)
             )
         }
@@ -354,7 +379,7 @@ private fun ExerciseCard(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = null,
-                tint = HeavyLiftsColors.White,
+                tint = HeavyLiftsColors.OnAccent,
                 modifier = Modifier.size(21.dp)
             )
         }
@@ -367,9 +392,8 @@ private fun ExerciseCard(
 private fun ExerciseLoadingIndicator() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(
-                color = HeavyLiftsColors.AccentStrong,
-                strokeWidth = 3.dp,
+            ExpressiveLoadingIndicator(
+                color = HeavyLiftsColors.NavyStrong,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -385,7 +409,7 @@ private fun ExerciseLoadingIndicator() {
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
 @Composable
-private fun ExerciseEmptyState(hasQuery: Boolean) {
+private fun ExerciseEmptyState(hasQuery: Boolean, hasCategory: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxSize(),
@@ -405,7 +429,7 @@ private fun ExerciseEmptyState(hasQuery: Boolean) {
                 Icon(
                     imageVector = if (hasQuery) Icons.Default.Search else Icons.Default.FitnessCenter,
                     contentDescription = null,
-                    tint = HeavyLiftsColors.NavyStrong,
+                    tint = HeavyLiftsColors.OnAccentSoft,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -413,13 +437,17 @@ private fun ExerciseEmptyState(hasQuery: Boolean) {
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = if (hasQuery) "No matches" else "No exercises yet",
+                text = if (hasQuery || hasCategory) "No matches" else "No exercises yet",
                 color = HeavyLiftsColors.Fg1,
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = if (hasQuery) "Try a different search term." else "Exercises will appear here when available.",
+                text = when {
+                    hasQuery -> "Try a different search term."
+                    hasCategory -> stringResource(R.string.exercise_category_empty)
+                    else -> "Exercises will appear here when available."
+                },
                 color = HeavyLiftsColors.Fg2,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center

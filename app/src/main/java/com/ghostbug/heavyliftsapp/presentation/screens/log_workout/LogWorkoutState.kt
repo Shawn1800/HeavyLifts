@@ -10,7 +10,8 @@ data class LogWorkoutState(
     val exercise: ExerciseEntity? = null,
     val dateMillis: Long = 0L,
     val isReadOnly: Boolean = false,
-    val isSaving: Boolean = false,
+    val isUpdatingSets: Boolean = false,
+    val hasDeletedSet: Boolean = false,
     val progress: ProgressLoadState = ProgressLoadState.Loading,
 ) {
     val nextSetNumber: Int

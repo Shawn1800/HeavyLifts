@@ -208,6 +208,40 @@ class OneRepMaxRepositoryImpl(
         }
     }
 
+    override suspend fun replaceTimeline(
+        exerciseId: Long,
+        records: List<OneRepMaxEntity>
+    ) {
+
+        val userId = currentUserId ?: return
+
+        withContext(Dispatchers.IO) {
+
+            // 1. Convert domain entities to DTOs
+            val dtos = records.map {
+                it.toDto().copy(userId = userId)
+            }
+
+            // 2. Delete previous records
+            postgrest.from(TABLE_ONE_REP_MAX)
+                .delete {
+                    filter {
+                        eq("user_id", userId)
+                        eq("exercise_id", exerciseId)
+                    }
+                }
+
+            // 3. Insert calculated records
+            for (dto in dtos) {
+                postgrest.from(TABLE_ONE_REP_MAX).insert(dto)
+            }
+
+            // 4. Notify Home only once
+            notifyUpdate()
+        }
+
+    }
+
     private fun getDateRange(date: Long): Pair<String, String> {
         val localDate = Instant.ofEpochMilli(date).atZone(ZoneId.systemDefault()).toLocalDate()
         val startOfDay = localDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toString()

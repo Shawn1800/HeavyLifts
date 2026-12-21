@@ -5,10 +5,10 @@
     <string name="progress_all_time_pr">ALL-TIME PR</string>
     <string name="progress_weight_kg">%1$s kg</string>
     <string name="progress_weight_change">%1$s since first session</string>
-    <string name="progress_estimated_pr">Est. 1RM %1$s kg</string>
+    <string name="progress_estimated_pr">1RM %1$s kg</string>
     <string name="progress_progression">Progression</string>
-    <string name="progress_metric_top_weight">Top weight</string>
-    <string name="progress_metric_estimated_max">Est. 1RM</string>
+    <string name="progress_metric_top_weight">weight</string>
+    <string name="progress_metric_estimated_max">1RM</string>
     <string name="progress_metric_estimated_max_full">Estimated one-rep max</string>
     <string name="progress_range_week">1 week</string>
     <string name="progress_range_month">1 month</string>

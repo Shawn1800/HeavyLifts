@@ -133,7 +133,7 @@ private fun PersonalRecordRow(
                 ) {
                     Text(
                         text = initials,
-                        color = HeavyLiftsColors.NavyStrong,
+                        color = HeavyLiftsColors.OnAccentSoft,
                         fontFamily = HeavyLiftsType.Display,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -159,7 +159,7 @@ private fun PersonalRecordRow(
                         Text(
                             text = value,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            color = HeavyLiftsColors.White,
+                            color = HeavyLiftsColors.OnAccent,
                             fontFamily = HeavyLiftsType.Body,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold

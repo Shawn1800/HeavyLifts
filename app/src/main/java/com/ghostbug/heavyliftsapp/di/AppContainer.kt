@@ -16,10 +16,14 @@ import com.ghostbug.heavyliftsapp.domain.repository.WorkoutRepository
 import com.ghostbug.heavyliftsapp.domain.repository.UserProfileRepository
 import com.ghostbug.heavyliftsapp.data.repository_impl.WorkoutRepositoryImpl
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.postgrest
+
+internal const val AUTH_CALLBACK_SCHEME = "heavylifts"
+internal const val AUTH_CALLBACK_HOST = "auth"
 
 class AppContainer(private val context: Context) {
 
@@ -28,7 +32,11 @@ class AppContainer(private val context: Context) {
         supabaseUrl = BuildConfig.SUPABASE_URL,
         supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY
     ) {
-        install(Auth)
+        install(Auth) {
+            scheme = AUTH_CALLBACK_SCHEME
+            host = AUTH_CALLBACK_HOST
+            flowType = FlowType.PKCE
+        }
         install(Postgrest)
     }
 

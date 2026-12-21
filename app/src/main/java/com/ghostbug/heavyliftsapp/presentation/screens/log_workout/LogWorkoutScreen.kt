@@ -135,10 +135,11 @@ private fun LogWorkoutContent(
 ) {
     var weightValue by remember { mutableStateOf(TextFieldValue("1.0")) }
     var repsValue by remember { mutableStateOf(TextFieldValue("20")) }
-    var inputChanged by remember { mutableStateOf(false) }
+    val clearedSets = state.hasDeletedSet && state.sets.isEmpty()
+    var inputChanged by remember(clearedSets) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val repsFocusRequester = remember { FocusRequester() }
-    val canEdit = state.exercise != null && !state.isSaving
+    val canEdit = state.exercise != null && !state.isUpdatingSets
 
     LaunchedEffect(state.exercise?.id, state.dateMillis) {
         val lastSet = state.sets.lastOrNull()
@@ -305,7 +306,7 @@ private fun LogWorkoutContent(
                     state.sets.forEach { set ->
                         LoggedSetRow(
                             set = set,
-                            deleteEnabled = !state.isSaving,
+                            deleteEnabled = !state.isUpdatingSets,
                             onDelete = { onEvent(LogWorkoutEvent.DeleteSet(set.id)) }
                         )
                     }
@@ -330,7 +331,7 @@ private fun LogWorkoutContent(
             Button(
                 onClick = {
                     focusManager.clearFocus()
-                    val saveEvent = if (state.sets.isEmpty() || inputChanged) {
+                    val saveEvent = if (inputChanged || (state.sets.isEmpty() && !clearedSets)) {
                         LogWorkoutEvent.SaveWorkout(weightValue.text, repsValue.text)
                     } else {
                         LogWorkoutEvent.SaveWorkout()
@@ -344,13 +345,12 @@ private fun LogWorkoutContent(
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = HeavyLiftsColors.Navy,
-                    contentColor = Color.White
+                    contentColor = HeavyLiftsColors.BgElevated
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
             ) {
                 Text(
                     text = "Finish lift",
-                    color = LocalContentColor.current,
                     fontFamily = HeavyLiftsType.Body,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
@@ -543,7 +543,7 @@ private fun StepperCard(
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Increase $unitStr",
-                    tint = HeavyLiftsColors.NavyStrong,
+                    tint = HeavyLiftsColors.White,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -570,7 +570,7 @@ private fun LoggedSetRow(
             number = set.sets,
             modifier = Modifier.size(48.dp),
             containerColor = HeavyLiftsColors.Accent,
-            contentColor = HeavyLiftsColors.NavyStrong
+            contentColor = HeavyLiftsColors.White
         )
 
         Spacer(modifier = Modifier.width(14.dp))

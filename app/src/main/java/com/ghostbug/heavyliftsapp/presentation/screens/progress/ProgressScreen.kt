@@ -2,8 +2,11 @@ package com.ghostbug.heavyliftsapp.presentation.screens.progress
 
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,18 +32,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -76,7 +77,11 @@ import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.domain.model.ProgressMetric
 import com.ghostbug.heavyliftsapp.domain.model.ProgressRange
 import com.ghostbug.heavyliftsapp.domain.model.ProgressSession
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SelectionSheet
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetBadgeShape
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SheetSelectionCheck
+import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
 import java.text.NumberFormat
@@ -216,16 +221,6 @@ private fun ExerciseHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (exercise != null) {
-                Text(
-                    text = stringResource(R.string.progress_heading_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = HeavyLiftsColors.AccentStrong,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.6.sp
-                )
-            }
             Text(
                 text = exercise?.exerciseName ?: stringResource(R.string.progress_title),
                 modifier = Modifier.semantics { heading() },
@@ -258,13 +253,17 @@ private fun ExerciseHeader(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExercisePickerSheet(
+internal fun ExercisePickerSheet(
     exercises: List<ExerciseEntity>,
     selectedExerciseId: Long?,
     onDismiss: () -> Unit,
     onSelect: (Long) -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = HeavyLiftsColors.Bg) {
+    SelectionSheet(
+        selected = selectedExerciseId,
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+    ) { currentId, select ->
         Text(
             text = stringResource(R.string.progress_select_exercise),
             modifier = Modifier.padding(start = 24.dp, bottom = 12.dp).semantics { heading() },
@@ -277,18 +276,29 @@ private fun ExercisePickerSheet(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             items(exercises, key = { it.id }) { exercise ->
-                val selected = exercise.id == selectedExerciseId
+                val selected = exercise.id == currentId
+                val interactions = remember { MutableInteractionSource() }
+                val colors = MaterialTheme.colorScheme
+                val background by animateColorAsState(
+                    if (selected) colors.primaryContainer else colors.surface,
+                    MaterialTheme.motionScheme.fastEffectsSpec(),
+                    label = "Exercise selection",
+                )
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = background),
                     headlineContent = { Text(exercise.exerciseName) },
                     supportingContent = { Text(exercise.category) },
-                    trailingContent = if (selected) {
-                        { Icon(Icons.Default.Check, contentDescription = null, tint = HeavyLiftsColors.AccentStrong) }
-                    } else {
-                        null
-                    },
+                    trailingContent = { SheetSelectionCheck(selected, tint = HeavyLiftsColors.NavyStrong) },
                     modifier = Modifier
+                        .sheetPress(interactions)
                         .clip(MaterialTheme.shapes.medium)
-                        .selectable(selected, role = Role.RadioButton, onClick = { onSelect(exercise.id) })
+                        .selectable(
+                            selected = selected,
+                            interactionSource = interactions,
+                            indication = LocalIndication.current,
+                            role = Role.RadioButton,
+                            onClick = { select(exercise.id) },
+                        )
                 )
             }
         }
@@ -303,7 +313,7 @@ private fun PersonalBestCard(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     Surface(
-        color = HeavyLiftsColors.Accent,
+        color = HeavyLiftsColors.BgElevated,
         contentColor = HeavyLiftsColors.NavyStrong,
         shape = RoundedCornerShape(40.dp)
     ) {
@@ -335,14 +345,14 @@ private fun PersonalBestCard(
                     )
                 }
                 Box(
-                    modifier = Modifier.size(72.dp).background(HeavyLiftsColors.AccentStrong, SetBadgeShape),
+                    modifier = Modifier.size(72.dp).background(HeavyLiftsColors.SuccessSoft, SetBadgeShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Outlined.EmojiEvents,
                         contentDescription = null,
                         modifier = Modifier.size(28.dp),
-                        tint = HeavyLiftsColors.White
+                        tint = HeavyLiftsColors.OnSuccessSoft
                     )
                 }
             }
@@ -368,7 +378,7 @@ private fun PersonalBestCard(
 
 @Composable
 private fun SummaryPill(text: String) {
-    Surface(color = HeavyLiftsColors.White, shape = CircleShape) {
+    Surface(color = HeavyLiftsColors.BgChip, shape = CircleShape) {
         Text(
             text = text,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -484,7 +494,7 @@ private fun <T> ProgressSelector(
                     .heightIn(min = 48.dp)
                     .widthIn(min = 48.dp),
                 shape = CircleShape,
-                color = if (isSelected) HeavyLiftsColors.AccentStrong else HeavyLiftsColors.White
+                color = if (isSelected) HeavyLiftsColors.AccentStrong else HeavyLiftsColors.BgElevated
             ) {
                 Box(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -493,7 +503,7 @@ private fun <T> ProgressSelector(
                     Text(
                         text = label(option),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (isSelected) HeavyLiftsColors.White else HeavyLiftsColors.NavyStrong,
+                        color = if (isSelected) HeavyLiftsColors.OnAccent else HeavyLiftsColors.NavyStrong,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -512,7 +522,7 @@ private fun LatestSessionStrip(session: ProgressSession) {
     val weight = formatProgressNumber(session.topSet.weight, locale)
     val reps = pluralStringResource(R.plurals.progress_record_reps, session.topSet.reps, session.topSet.reps)
 
-    Surface(color = HeavyLiftsColors.White, shape = MaterialTheme.shapes.small) {
+    Surface(color = HeavyLiftsColors.BgChip, shape = MaterialTheme.shapes.small) {
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -522,7 +532,7 @@ private fun LatestSessionStrip(session: ProgressSession) {
             Text(
                 date,
                 style = MaterialTheme.typography.labelMedium,
-                color = HeavyLiftsColors.AccentStrong,
+                color = HeavyLiftsColors.NavyStrong,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -534,10 +544,10 @@ private fun LatestSessionStrip(session: ProgressSession) {
                 Text(
                     text = stringResource(R.string.progress_session_pr_increase, formatProgressNumber(increase, locale)),
                     modifier = Modifier
-                        .background(HeavyLiftsColors.AccentSoft, CircleShape)
+                        .background(HeavyLiftsColors.SuccessSoft, CircleShape)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.labelMedium,
-                    color = HeavyLiftsColors.NavyStrong,
+                    color = HeavyLiftsColors.OnSuccessSoft,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -552,10 +562,9 @@ private fun ProgressLoading() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CircularProgressIndicator(
+        ExpressiveLoadingIndicator(
             modifier = Modifier.size(32.dp),
-            color = HeavyLiftsColors.AccentStrong,
-            strokeWidth = 3.dp
+            color = HeavyLiftsColors.NavyStrong
         )
         Text(stringResource(R.string.progress_loading), style = MaterialTheme.typography.bodySmall)
     }
@@ -577,7 +586,7 @@ private fun ProgressMessage(title: String, detail: String, onRetry: (() -> Unit)
                 Icon(
                     Icons.Default.FitnessCenter,
                     contentDescription = null,
-                    tint = HeavyLiftsColors.NavyStrong,
+                    tint = HeavyLiftsColors.OnAccentSoft,
                     modifier = Modifier.size(30.dp)
                 )
             }

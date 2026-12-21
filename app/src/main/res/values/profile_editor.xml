@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="profile_editor_measurements">Measurements</string>
+    <string name="profile_editor_city">City</string>
+    <string name="profile_editor_country">Country</string>
+    <string name="profile_editor_cm">cm</string>
+    <string name="profile_editor_ft">ft</string>
+    <string name="profile_editor_kg">kg</string>
+    <string name="profile_editor_lbs">lbs</string>
+    <string name="profile_editor_cm_hint">e.g. 175</string>
+    <string name="profile_editor_ft_hint">e.g. 5′10″</string>
+    <string name="profile_editor_kg_hint">e.g. 70</string>
+    <string name="profile_editor_lbs_hint">e.g. 154</string>
+</resources>

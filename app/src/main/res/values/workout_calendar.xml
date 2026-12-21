@@ -1,0 +1,8 @@
+<resources>
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_retry">Couldn’t load workout marks. Tap to retry</string>
+    <string name="calendar_today">Today, %1$s</string>
+    <string name="calendar_exercises">Exercises</string>
+    <string name="calendar_today_exercises">Today’s exercises</string>
+</resources>

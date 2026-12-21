@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -53,19 +52,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
 
 internal object OnboardingColors {
-    val Bg = Color(0xFFF5F8FD)
-    val Ink = Color(0xFF091637)
-    val Muted = Color(0xFF4C6087)
-    val Field = Color(0xFFEFF5FD)
-    val Border = Color(0xFFB8D5FC)
-    val Soft = Color(0xFFDEEBFC)
-    val Selected = Color(0xFFBDDAFB)
-    val Blue = Color(0xFF0858DC)
-    val UnitBlue = Color(0xFF126BC9)
+    val Bg @Composable get() = HeavyLiftsColors.Bg
+    val Ink @Composable get() = HeavyLiftsColors.Fg1
+    val Muted @Composable get() = HeavyLiftsColors.Fg3
+    val Field @Composable get() = HeavyLiftsColors.BgElevated
+    val Border @Composable get() = HeavyLiftsColors.BorderDefault
+    val Soft @Composable get() = HeavyLiftsColors.BgOverlay
+    val Selected @Composable get() = HeavyLiftsColors.AccentSoft
+    val Blue @Composable get() = HeavyLiftsColors.AccentStrong
+    val UnitBlue @Composable get() = HeavyLiftsColors.AccentStrong
 }
 
 @Composable
@@ -73,7 +73,7 @@ internal fun OnboardingLayout(
     step: Int,
     title: String,
     subtitle: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState,
     footer: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
@@ -108,15 +108,19 @@ internal fun OnboardingLayout(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.size(width = 54.dp, height = 48.dp),
-                            colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = OnboardingColors.Soft,
-                                contentColor = OnboardingColors.Ink,
-                            ),
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        if (onBack != null) {
+                            IconButton(
+                                onClick = onBack,
+                                modifier = Modifier.size(width = 54.dp, height = 48.dp),
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    containerColor = OnboardingColors.Soft,
+                                    contentColor = OnboardingColors.Ink,
+                                ),
+                            ) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            }
+                        } else {
+                            Spacer(Modifier.size(width = 54.dp, height = 48.dp))
                         }
 
                         OnboardingStepProgress(current = step)
@@ -213,16 +217,15 @@ internal fun OnboardingActions(
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = OnboardingColors.Blue,
-                contentColor = Color.White,
+                contentColor = HeavyLiftsColors.OnAccent,
                 disabledContainerColor = OnboardingColors.Soft,
                 disabledContentColor = OnboardingColors.Muted,
             ),
         ) {
             if (loading) {
-                CircularProgressIndicator(
+                ExpressiveLoadingIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = OnboardingColors.Blue,
-                    strokeWidth = 2.dp,
+                    color = HeavyLiftsColors.NavyStrong,
                 )
             } else {
                 OnboardingButtonLabel(primaryLabel)
@@ -271,11 +274,11 @@ internal fun OnboardingTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = OnboardingColors.Ink,
             unfocusedTextColor = OnboardingColors.Ink,
-            focusedBorderColor = OnboardingColors.Blue,
+            focusedBorderColor = HeavyLiftsColors.NavyStrong,
             unfocusedBorderColor = OnboardingColors.Border,
             focusedPlaceholderColor = OnboardingColors.Muted,
             unfocusedPlaceholderColor = OnboardingColors.Muted,
-            cursorColor = OnboardingColors.Blue,
+            cursorColor = HeavyLiftsColors.NavyStrong,
             errorBorderColor = HeavyLiftsColors.Danger,
             focusedContainerColor = OnboardingColors.Field,
             unfocusedContainerColor = OnboardingColors.Field,
@@ -314,7 +317,7 @@ internal fun OnboardingUnitToggle(
             ) {
                 Text(
                     text = label,
-                    color = if (isSelected) Color.White else OnboardingColors.Ink,
+                    color = if (isSelected) HeavyLiftsColors.OnAccent else OnboardingColors.Ink,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = HeavyLiftsType.Body,

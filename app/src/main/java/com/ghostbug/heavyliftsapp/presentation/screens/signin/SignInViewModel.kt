@@ -3,11 +3,12 @@ package com.ghostbug.heavyliftsapp.presentation.screens.signin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ghostbug.heavyliftsapp.domain.repository.AuthRepository
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -18,96 +19,56 @@ class SignInViewModel(
     private val _state = MutableStateFlow(SignInState())
     val state: StateFlow<SignInState> = _state.asStateFlow()
 
-    private val _uiEvent = MutableSharedFlow<SignInUiEvent>()
-    val uiEvent = _uiEvent.asSharedFlow()
+    private val signInErrors = Channel<String>(Channel.BUFFERED)
+    val errors = signInErrors.receiveAsFlow()
+
+    init {
+        viewModelScope.launch {
+            authRepository.gitHubSignInFailures.collect {
+                signInErrors.send("GitHub sign-in couldn't be completed. Try again.")
+            }
+        }
+    }
 
     fun onEvent(event: SignInEvent) {
         when (event) {
-            is SignInEvent.OnEmailChange -> {
-                _state.update { it.copy(email = event.email) }
-            }
-
-            is SignInEvent.OnPasswordChange -> {
-                _state.update { it.copy(password = event.password) }
-            }
-
-            is SignInEvent.OnSignInClick -> signIn()
-
-            is SignInEvent.OnNavigateToSignUp -> { viewModelScope.launch {
-                    _uiEvent.emit(SignInUiEvent.NavigateToSignUp)
-                }
-            }
-
-            is SignInEvent.OnForgotPasswordClick -> resetPassword()
-
-            is SignInEvent.OnGoogleSignInResult -> {
-                signInWithGoogle(event.idToken,event.rawNonce)
-            }
+            is SignInEvent.OnGoogleSignInResult -> signInWithGoogle(event.idToken, event.rawNonce)
+            SignInEvent.OnGitHubSignInClick -> signInWithGitHub()
         }
     }
-
-    private fun signIn() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            val success = authRepository.signIn(
-                email = _state.value.email,
-                password = _state.value.password
-            )
-            if (!success) {
-                _uiEvent.emit(SignInUiEvent.ShowError("Invalid email or password"))
-            }
-            _state.update { it.copy(isLoading = false) }
-        }
-    }
-
-
-    private fun resetPassword() {
-        viewModelScope.launch {
-            val email = _state.value.email
-            if (email.isBlank()) {
-                _uiEvent.emit(SignInUiEvent.ShowError("Please enter your email first"))
-                return@launch
-            }
-
-            _state.update { it.copy(isLoading = true) }
-            val success = authRepository.sendPasswordResetEmail(email)
-
-            if (success) {
-                _uiEvent.emit(SignInUiEvent.ShowSuccess("Reset link sent to your email"))
-            } else {
-                _uiEvent.emit(SignInUiEvent.ShowError("Failed to send reset email"))
-            }
-            _state.update { it.copy(isLoading = false) }
-        }
-    }
-
 
     private fun signInWithGoogle(idToken: String, rawNonce: String) {
-            viewModelScope.launch {
-                _state.update { it.copy(isLoading = true) }
-                val success = authRepository.signInWithGoogle(idToken,rawNonce)
-                if (!success) {
-                    _uiEvent.emit(SignInUiEvent.ShowError("Google Sign-In Failed"))
+        if (_state.value.isLoading || _state.value.isLaunchingGitHub) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true) }
+            try {
+                if (!authRepository.signInWithGoogle(idToken, rawNonce)) {
+                    signInErrors.send("Google Sign-In Failed")
                 }
+            } finally {
                 _state.update { it.copy(isLoading = false) }
             }
         }
+    }
 
+    private fun signInWithGitHub() {
+        if (_state.value.isLoading || _state.value.isLaunchingGitHub) return
+        viewModelScope.launch {
+            _state.update { it.copy(isLaunchingGitHub = true) }
+            try {
+                authRepository.signInWithGitHub()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                signInErrors.send("Couldn't open GitHub sign-in. Try again.")
+            } finally {
+                _state.update { it.copy(isLaunchingGitHub = false) }
+            }
+        }
+    }
 }
-
-
-
-
-
 
 data class SignInState(
-    val email: String = "",
-    val password: String = "",
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val isLaunchingGitHub: Boolean = false
 )
-
-sealed class SignInUiEvent {
-    object NavigateToSignUp : SignInUiEvent()
-    data class ShowError(val message: String) : SignInUiEvent()
-    data class ShowSuccess(val message: String) : SignInUiEvent()
-}

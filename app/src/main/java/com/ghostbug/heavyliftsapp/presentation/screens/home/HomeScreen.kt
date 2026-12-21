@@ -1,14 +1,22 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.home
 
-import android.app.DatePickerDialog
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,33 +26,27 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -63,8 +65,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -77,7 +79,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
 import com.ghostbug.heavyLifts.R
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExerciseCategoryIcon
+import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetBadgeShape
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetNumberBadge
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
@@ -86,7 +91,6 @@ import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -134,6 +138,7 @@ fun HomeScreen(
             paddingValues = paddingValues,
             onDateSelected = { date -> homeViewModel.onEvent(HomeEvent.OnDateSelected(date)) },
             onEvent = homeViewModel::onEvent,
+            onCalendarMonthChanged = homeViewModel::loadCalendarMonth,
         )
     }
 }
@@ -141,11 +146,12 @@ fun HomeScreen(
 // ─── Content Layout ───────────────────────────────────────────────────────────
 
 @Composable
-private fun HomeContent(
+internal fun HomeContent(
     state: HomeState,
     paddingValues: PaddingValues,
     onDateSelected: (LocalDate) -> Unit,
     onEvent: (HomeEvent) -> Unit,
+    onCalendarMonthChanged: (LocalDate) -> Unit = {},
 ) {
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     val weekCount = 500
@@ -153,9 +159,37 @@ private fun HomeContent(
     val selectedWeek = (firstMonday.daysUntil(state.selectedDate) / 7).coerceIn(0, weekCount - 1)
     val pagerState = rememberPagerState(initialPage = selectedWeek) { weekCount }
     val canEdit = state.isTodaySelected
-    val context = LocalContext.current
+    val motion = MaterialTheme.motionScheme
+    val loaded = !state.isLoading && state.errorMessage == null
+    val emptyState = remember { MutableTransitionState(false) }
+    emptyState.targetState = loaded && state.workouts.isEmpty()
+    var openMonth by rememberSaveable { mutableStateOf<String?>(null) }
+    val visibleDate = if (pagerState.settledPage == selectedWeek) state.selectedDate
+        else firstMonday.plus(pagerState.settledPage * 7, DateTimeUnit.DAY)
+    val month = openMonth?.let { LocalDate.parse(it) } ?: LocalDate(visibleDate.year, visibleDate.month, 1)
+
     LaunchedEffect(selectedWeek) {
         pagerState.scrollToPage(selectedWeek)
+    }
+    LaunchedEffect(month) {
+        onCalendarMonthChanged(month)
+    }
+
+    if (openMonth != null) {
+        WorkoutCalendarDialog(
+            month = month,
+            firstDate = firstMonday,
+            today = today,
+            state = state,
+            onMonthChange = { openMonth = it.toString() },
+            onDateSelected = { date ->
+                openMonth = null
+                pagerState.requestScrollToPage(firstMonday.daysUntil(date) / 7)
+                onDateSelected(date)
+            },
+            onRetry = { onCalendarMonthChanged(month) },
+            onDismiss = { openMonth = null },
+        )
     }
 
     val layoutDirection = LocalLayoutDirection.current
@@ -175,41 +209,44 @@ private fun HomeContent(
             contentPadding = PaddingValues(bottom = paddingValues.calculateBottomPadding() + 12.dp),
         ) {
             item {
-                DateHeaderSection(state.selectedDate) {
-                    val date = state.selectedDate
-                    DatePickerDialog(context, { _, year, month, day ->
-                        onDateSelected(LocalDate(year, month + 1, day))
-                    }, date.year, date.month.ordinal, date.day).apply {
-                        val zone = TimeZone.currentSystemDefault()
-                        datePicker.minDate = firstMonday.atStartOfDayIn(zone).toEpochMilliseconds()
-                        datePicker.maxDate = today.atStartOfDayIn(zone).toEpochMilliseconds()
-                    }.show()
-                }
+                DateHeaderSection(state.selectedDate) { openMonth = month.toString() }
                 Spacer(Modifier.height(16.dp))
-                WeeklyCalendar(pagerState, firstMonday, state.selectedDate, onDateSelected)
-                if (!state.isLoading && state.errorMessage == null && state.workouts.isNotEmpty()) {
-                    Spacer(Modifier.height(16.dp))
-                    SessionSummaryCard(state.workouts, Modifier.padding(horizontal = 16.dp))
-                }
+                WeeklyCalendar(pagerState, firstMonday, state.selectedDate, state.setCounts, onDateSelected)
+                AnimatedSessionSummary(if (loaded) state.workouts else emptyList())
                 Text(
-                    text = "Today's exercises",
+                    text = stringResource(
+                        if (canEdit) R.string.calendar_today_exercises else R.string.calendar_exercises
+                    ),
                     modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 10.dp),
                     color = HeavyLiftsColors.Fg1,
                     fontFamily = HeavyLiftsType.Display,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold
                 )
+                AnimatedVisibility(
+                    visibleState = emptyState,
+                    enter = EnterTransition.None,
+                    exit = shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) +
+                        fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.fastSpatialSpec(), targetScale = 0.9f),
+                ) {
+                    HeavyEmptyState(canEdit)
+                }
             }
             when {
                 state.isLoading -> item { HeavyLoadingIndicator() }
                 state.errorMessage != null -> item {
                     HeavyErrorMessage(state.errorMessage) { onEvent(HomeEvent.RefreshWorkouts) }
                 }
-                state.workouts.isEmpty() -> item { HeavyEmptyState(canEdit) }
                 else -> items(state.workouts, key = { "${state.selectedDate}:${it.exercise.id}" }) { workout ->
                     HeavyWorkoutCard(
                         workout = workout,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        modifier = Modifier
+                            .animateItem(
+                                fadeInSpec = motion.defaultEffectsSpec(),
+                                placementSpec = motion.defaultSpatialSpec(),
+                                fadeOutSpec = motion.fastEffectsSpec(),
+                            )
+                            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                         onEdit = if (canEdit) {
                             { onEvent(HomeEvent.EditWorkout(workout.exercise.id)) }
                         } else {
@@ -222,64 +259,22 @@ private fun HomeContent(
     }
 }
 
-// ─── Header ──────────────────────────────────────────────────────────────────
-
 @Composable
-private fun DateHeaderSection(
-    selectedDate: LocalDate,
-    onCalendarClick: () -> Unit
-) {
-    val dayOfWeekUpper = remember(selectedDate) {
-        selectedDate.dayOfWeek.name
-    }
-
-    val formattedDateStr = remember(selectedDate) {
-        val monthShort = selectedDate.month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
-        "${selectedDate.day} $monthShort"
-    }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 24.dp, end = 20.dp, top = 24.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Bottom
-    ) {
-        Column {
-            Text(
-                text = dayOfWeekUpper,
-                color = HeavyLiftsColors.AccentStrong,
-                fontFamily = HeavyLiftsType.Body,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.6.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = formattedDateStr,
-                color = HeavyLiftsColors.Fg1,
-                fontFamily = HeavyLiftsType.Display,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 56.sp,
-                letterSpacing = (-2).sp,
-                lineHeight = 60.sp
-            )
-        }
-
-        IconButton(
-            onClick = onCalendarClick,
-            modifier = Modifier
-                .size(52.dp)
-                .padding(bottom = 12.dp)
-                .background(HeavyLiftsColors.BgElevated,
-                    RoundedCornerShape(18.dp))
-        ) {
-            Icon(
-                imageVector = Icons.Default.CalendarToday,
-                contentDescription = "Select Date",
-                tint = HeavyLiftsColors.NavyStrong,
-                modifier = Modifier.size(22.dp)
-            )
+private fun AnimatedSessionSummary(workouts: List<GroupedWorkout>) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = workouts,
+        contentKey = { it.isNotEmpty() },
+        transitionSpec = {
+            (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
+                .using(SizeTransform { _, _ -> motion.defaultSpatialSpec() })
+        },
+        label = "Session summary",
+    ) { entries ->
+        if (entries.isEmpty()) {
+            Spacer(Modifier.fillMaxWidth())
+        } else {
+            SessionSummaryCard(entries, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
         }
     }
 }
@@ -294,7 +289,7 @@ private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifie
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(HeavyLiftsColors.Accent, RoundedCornerShape(40.dp))
+            .background(HeavyLiftsColors.BgElevated, RoundedCornerShape(40.dp))
             .padding(horizontal = 22.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -313,22 +308,22 @@ private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifie
                 )
                 Text(
                     text = pluralStringResource(R.plurals.home_sets_logged, setCount, setCount),
-                    color = HeavyLiftsColors.NavyStrong,
+                    color = HeavyLiftsColors.Fg1,
                     fontFamily = HeavyLiftsType.Display,
                     fontSize = 36.sp,
                     lineHeight = 40.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = (-1).sp
                 )
             }
             Box(
-                modifier = Modifier.size(56.dp).background(HeavyLiftsColors.AccentStrong, SetBadgeShape),
+                modifier = Modifier.size(56.dp).background(HeavyLiftsColors.Reward, SetBadgeShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.FitnessCenter,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = HeavyLiftsColors.OnReward,
                     modifier = Modifier.size(24.dp).rotate(-45f)
                 )
             }
@@ -339,132 +334,24 @@ private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifie
                 pluralStringResource(R.plurals.home_exercise_count, exerciseCount, exerciseCount),
                 pluralStringResource(R.plurals.home_rep_count, repCount, repCount)
             ),
-            color = HeavyLiftsColors.NavyStrong,
+            color = HeavyLiftsColors.Fg2,
             fontFamily = HeavyLiftsType.Body,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp
         )
         if (records.isNotEmpty()) {
-            Surface(color = Color.White, shape = CircleShape) {
                 Text(
                     text = if (records.size == 1) {
                         stringResource(R.string.home_exercise_pr, records.single().exercise.exerciseName)
                     } else {
                         stringResource(R.string.home_multiple_exercise_prs, records.size)
                     },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    modifier = Modifier.padding(vertical = 5.dp),
                     color = HeavyLiftsColors.NavyStrong,
                     fontFamily = HeavyLiftsType.Body,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp
                 )
-            }
-        }
-    }
-}
-
-// ─── Weekly Calendar ──────────────────────────────────────────────────────────
-
-@Composable
-private fun WeeklyCalendar(
-    pagerState: PagerState,
-    firstMonday: LocalDate,
-    selectedDate: LocalDate,
-    onDateSelected: (LocalDate) -> Unit
-) {
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
-    ) { page ->
-        WeekRow(
-            startDate = firstMonday.plus(page * 7, DateTimeUnit.DAY),
-            selectedDate = selectedDate,
-            onDateSelected = onDateSelected
-        )
-    }
-}
-
-@Composable
-private fun WeekRow(
-    startDate: LocalDate,
-    selectedDate: LocalDate,
-    onDateSelected: (LocalDate) -> Unit
-) {
-    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .background(HeavyLiftsColors.BgOverlay, CircleShape)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        for (i in 0..6) {
-            val date = startDate.plus(i, DateTimeUnit.DAY)
-            HeavyDateItem(
-                date = date,
-                modifier = Modifier.weight(if (date == selectedDate) 1.45f else 1f),
-                isSelected = date == selectedDate,
-                isFuture = date > today,
-                onDateSelected = onDateSelected
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeavyDateItem(
-    date: LocalDate,
-    modifier: Modifier,
-    isSelected: Boolean,
-    isFuture: Boolean,
-    onDateSelected: (LocalDate) -> Unit
-) {
-    val dayLetter = date.dayOfWeek.name.take(1)
-    val dayNumber = date.day.toString()
-
-    val pillColor by animateColorAsState(
-        targetValue = when {
-            isSelected -> HeavyLiftsColors.AccentStrong
-            else -> Color.Transparent
-        },
-        animationSpec = tween(150),
-        label = "datePillColor"
-    )
-
-    val textColor = when {
-        isSelected -> Color.White
-        isFuture -> HeavyLiftsColors.Fg3
-        else -> HeavyLiftsColors.Fg1
-    }
-
-    Box(
-        modifier = modifier
-            .height(60.dp)
-            .clip(CircleShape)
-            .background(pillColor)
-            .clickable(
-                enabled = !isFuture,
-                role = Role.Button
-            ) { onDateSelected(date) },
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = dayLetter,
-                color = if (isSelected) Color.White else HeavyLiftsColors.Fg3,
-                fontFamily = HeavyLiftsType.Body,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = dayNumber,
-                color = textColor,
-                fontFamily = HeavyLiftsType.Display,
-                fontWeight = FontWeight.Bold,
-                fontSize = 17.sp
-            )
         }
     }
 }
@@ -480,11 +367,13 @@ private fun HeavyWorkoutCard(
     var expanded by rememberSaveable { mutableStateOf(false) }
     val toggleSets = { expanded = !expanded }
     val setsAction = stringResource(if (expanded) R.string.home_hide_sets else R.string.home_view_sets)
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 90f else 0f,
-        animationSpec = tween(200),
-        label = "workoutCardChevron"
-    )
+    val motion = MaterialTheme.motionScheme
+    val expansion = updateTransition(expanded, label = "Workout sets")
+    val chevronRotation = expansion.animateFloat(
+        transitionSpec = { motion.fastSpatialSpec() },
+        label = "Chevron rotation",
+    ) { if (it) 90f else 0f }
+    val chevronModifier = Modifier.graphicsLayer { rotationZ = chevronRotation.value }
 
     val initials = remember(workout.exercise.exerciseName) {
         getExerciseInitials(workout.exercise.exerciseName)
@@ -509,13 +398,12 @@ private fun HeavyWorkoutCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Exercise Initials Icon Box
-            Box(
+            ExerciseCategoryIcon(
+                category = workout.exercise.category,
                 modifier = Modifier
                     .size(52.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(HeavyLiftsColors.AccentSoft),
-                contentAlignment = Alignment.Center
+                    .background(HeavyLiftsColors.AccentSoft)
             ) {
                 Text(
                     text = initials,
@@ -559,16 +447,21 @@ private fun HeavyWorkoutCard(
             Spacer(modifier = Modifier.width(8.dp))
 
             // Percentage badge
-            workout.changePercent?.let { percent ->
+            workout.changePercent?.takeIf { it.isFinite() }?.let { percent ->
                 val label = (if (percent >= 0) "+" else "") + "%.0f%%".format(percent)
+                val (containerColor, contentColor) = when {
+                    percent > 0f -> HeavyLiftsColors.SuccessSoft to HeavyLiftsColors.Success
+                    percent < 0f -> HeavyLiftsColors.RegressionSoft to HeavyLiftsColors.Regression
+                    else -> HeavyLiftsColors.NeutralSoft to HeavyLiftsColors.Neutral
+                }
                 Surface(
-                    color = HeavyLiftsColors.AccentStrong,
+                    color = containerColor,
                     shape = CircleShape
                 ) {
                     Text(
                         text = label,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        color = Color.White,
+                        color = contentColor,
                         fontFamily = HeavyLiftsType.Body,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -582,7 +475,7 @@ private fun HeavyWorkoutCard(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = null,
                     tint = HeavyLiftsColors.Fg3,
-                    modifier = Modifier.size(24.dp).rotate(chevronRotation)
+                    modifier = Modifier.size(24.dp).then(chevronModifier)
                 )
             } else {
                 IconButton(onClick = toggleSets) {
@@ -590,16 +483,18 @@ private fun HeavyWorkoutCard(
                         imageVector = Icons.Default.ChevronRight,
                         contentDescription = setsAction,
                         tint = HeavyLiftsColors.Fg3,
-                        modifier = Modifier.rotate(chevronRotation)
+                        modifier = chevronModifier
                     )
                 }
             }
         }
 
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically(tween(220)) + fadeIn(tween(220)),
-            exit = shrinkVertically(tween(180)) + fadeOut(tween(180))
+        expansion.AnimatedVisibility(
+            visible = { it },
+            enter = expandVertically(motion.defaultSpatialSpec(), expandFrom = Alignment.Top) +
+                fadeIn(motion.defaultEffectsSpec()),
+            exit = shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) +
+                fadeOut(motion.fastEffectsSpec()),
         ) {
             Column(
                 modifier = Modifier
@@ -631,7 +526,7 @@ private fun HeavySetRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(Color.White)
+            .background(HeavyLiftsColors.BgChip)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -639,7 +534,8 @@ private fun HeavySetRow(
         SetNumberBadge(
             number = setNumber,
             modifier = Modifier.size(36.dp),
-            containerColor = HeavyLiftsColors.AccentStrong
+            containerColor = HeavyLiftsColors.AccentStrong,
+            contentColor = HeavyLiftsColors.OnAccent,
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
@@ -683,9 +579,8 @@ private fun HeavySetRow(
 private fun HeavyLoadingIndicator() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(
+            ExpressiveLoadingIndicator(
                 color = HeavyLiftsColors.AccentStrong,
-                strokeWidth = 3.dp,
                 modifier = Modifier.size(32.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -739,7 +634,8 @@ private fun HeavyErrorMessage(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun HeavyEmptyState(canEdit: Boolean) {
+private fun AnimatedVisibilityScope.HeavyEmptyState(canEdit: Boolean) {
+    val motion = MaterialTheme.motionScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -750,22 +646,27 @@ private fun HeavyEmptyState(canEdit: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Box(
+            AsyncImage(
+                model = R.drawable.no_sets_logged,
+                contentDescription = null,
                 modifier = Modifier
+                    .animateEnterExit(
+                        enter = scaleIn(motion.defaultSpatialSpec(), initialScale = 0.8f) +
+                            fadeIn(motion.fastEffectsSpec()),
+                        exit = ExitTransition.None,
+                    )
                     .size(64.dp)
-                    .background(HeavyLiftsColors.AccentSoft, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.FitnessCenter,
-                    contentDescription = null,
-                    tint = HeavyLiftsColors.NavyStrong,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+                    .clip(RoundedCornerShape(22.dp))
+                    .scale(1.17f)
+            )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 "No sets logged yet",
+                modifier = Modifier.animateEnterExit(
+                    enter = slideInVertically(motion.defaultSpatialSpec()) { it / 3 } +
+                        fadeIn(motion.defaultEffectsSpec()),
+                    exit = ExitTransition.None,
+                ),
                 color = HeavyLiftsColors.Fg1,
                 fontFamily = HeavyLiftsType.Display,
                 fontSize = 18.sp,
@@ -775,6 +676,10 @@ private fun HeavyEmptyState(canEdit: Boolean) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     "Tap + to add your first exercise",
+                    modifier = Modifier.animateEnterExit(
+                        enter = fadeIn(motion.slowEffectsSpec()),
+                        exit = ExitTransition.None,
+                    ),
                     color = HeavyLiftsColors.Fg3,
                     fontSize = 14.sp
                 )

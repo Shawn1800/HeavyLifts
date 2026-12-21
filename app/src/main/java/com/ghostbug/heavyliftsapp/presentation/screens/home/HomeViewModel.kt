@@ -17,14 +17,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
@@ -47,6 +48,7 @@ class HomeViewModel(
     val uiEvent = _uiEvent.asSharedFlow()
 
     private var workoutJob: Job? = null
+    private var calendarJob: Job? = null
 
     init {
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
@@ -97,6 +99,33 @@ class HomeViewModel(
         }
     }
 
+    fun loadCalendarMonth(month: LocalDate) {
+        calendarJob?.cancel()
+        calendarJob = viewModelScope.launch {
+            // Include the days of adjacent months that share a row in the weekly strip.
+            val start = month.minus(month.dayOfWeek.ordinal, DateTimeUnit.DAY)
+            val next = month.plus(1, DateTimeUnit.MONTH)
+            val end = next.plus((7 - next.dayOfWeek.ordinal) % 7, DateTimeUnit.DAY)
+            _state.update { it.copy(isCalendarLoading = true, calendarLoadFailed = false) }
+            try {
+                val counts = workoutRepository.getSetCountsByDate(start, end)
+                ensureActive()
+                _state.update { current ->
+                    val selected = current.selectedDate
+                    val dailyLoaded = !current.isLoading && current.errorMessage == null
+                    val marks = if (dailyLoaded && selected >= start && selected < end) {
+                        counts + (selected to current.workouts.sumOf { it.sets.size })
+                    } else counts
+                    current.copy(setCounts = marks, isCalendarLoading = false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(isCalendarLoading = false, calendarLoadFailed = true) }
+            }
+        }
+    }
+
     fun refresh() {
         _state.value.selectedDateMillis?.let { observeWorkoutsForDate(it) }
     }
@@ -143,7 +172,13 @@ class HomeViewModel(
                         }
 
                     ensureActive()
-                    _state.update { it.copy(workouts = grouped, isLoading = false) }
+                    _state.update {
+                        it.copy(
+                            workouts = grouped,
+                            isLoading = false,
+                            setCounts = it.setCounts + (it.selectedDate to workouts.size),
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e

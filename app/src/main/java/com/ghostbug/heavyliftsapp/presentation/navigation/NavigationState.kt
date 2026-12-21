@@ -61,6 +61,14 @@ fun rememberNavigationState(
     }
 
     return remember(startRoute, topLevelRoutes) {
+        val settingsStack = backStacks[Route.SettingsScreen]
+        // Older saved stacks used Profile as the third tab root.
+        if (settingsStack?.firstOrNull() == Route.ProfileScreen) {
+            settingsStack.add(0, Route.SettingsScreen)
+        }
+        if (topLevelRoute.value == Route.ProfileScreen) {
+            topLevelRoute.value = Route.SettingsScreen
+        }
         NavigationState(
             startRoute = startRoute,
             topLevelRoute = topLevelRoute,

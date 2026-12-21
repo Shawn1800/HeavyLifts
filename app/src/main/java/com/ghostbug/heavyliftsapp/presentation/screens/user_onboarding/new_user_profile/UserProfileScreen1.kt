@@ -26,7 +26,6 @@ import kotlinx.coroutines.launch
 fun UserProfileScreen1(
     viewModel: UserProfileViewModel,
     onNext: () -> Unit,
-    onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -49,7 +48,6 @@ fun UserProfileScreen1(
         step = 0,
         title = "Choose your\nhandle.",
         subtitle = "This is how others will find you.",
-        onBack = onBack,
         snackbarHostState = snackbarHostState,
         footer = {
             OnboardingActions(

@@ -8,6 +8,7 @@ sealed interface Route : NavKey {
     @Serializable
     data object SignInScreen : Route, NavKey
 
+    // Retained for saved back stacks from versions with email sign-up.
     @Serializable
     data object SignUpScreen : Route, NavKey
 
@@ -33,7 +34,14 @@ sealed interface Route : NavKey {
     data object UserProfileScreen3 : Route, NavKey
 
     @Serializable
-    data object ProfileScreen : Route {
+    data object SettingsScreen : Route
 
-    }
+    @Serializable
+    data object AppearanceScreen : Route
+
+    @Serializable
+    data object AboutScreen : Route
+
+    @Serializable
+    data object ProfileScreen : Route
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -91,17 +92,18 @@ internal fun ProgressTrendChart(
         )
     }
 
+    val colors = HeavyLiftsColors
     val measurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.bodySmall.copy(color = HeavyLiftsColors.Fg3)
+    val labelStyle = MaterialTheme.typography.bodySmall.copy(color = colors.Fg3)
     val firstDate = measurer.measure(first.date.format(shortDate), labelStyle)
     val latestDate = measurer.measure(
         latest.date.format(shortDate),
-        labelStyle.copy(color = HeavyLiftsColors.NavyStrong, fontWeight = FontWeight.Bold),
+        labelStyle.copy(color = colors.NavyStrong, fontWeight = FontWeight.Bold),
     )
     val weightLabels = ticks.map { measurer.measure(weightLabel(it), labelStyle) }
     val latestLabel = measurer.measure(
         weightLabel(latest.weight.toDouble()),
-        labelStyle.copy(color = HeavyLiftsColors.White, fontWeight = FontWeight.Bold),
+        labelStyle.copy(color = colors.OnAccent, fontWeight = FontWeight.Bold),
     )
     val axisWidth = weightLabels.maxOf { it.size.width }
     val dateHeight = maxOf(firstDate.size.height, latestDate.size.height)
@@ -144,7 +146,7 @@ internal fun ProgressTrendChart(
                 weightLabels.forEachIndexed { index, label ->
                     val y = weightY(ticks[index])
                     drawLine(
-                        color = HeavyLiftsColors.BorderSubtle,
+                        color = colors.BorderSubtle,
                         start = Offset(gridLeft, y),
                         end = Offset(size.width, y),
                         strokeWidth = 1.dp.toPx(),
@@ -184,18 +186,18 @@ internal fun ProgressTrendChart(
                     drawPath(
                         path = area,
                         brush = Brush.verticalGradient(
-                            colors = listOf(HeavyLiftsColors.AccentSoft, HeavyLiftsColors.AccentSoft.copy(alpha = 0.12f)),
+                            colors = listOf(colors.AccentSoft, colors.AccentSoft.copy(alpha = 0.12f)),
                             startY = plotTop,
                             endY = plotBottom,
                         ),
                     )
                     drawPath(
                         path = line,
-                        color = HeavyLiftsColors.AccentStrong,
+                        color = colors.NavyStrong,
                         style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
                     )
                 }
-                drawLatestReading(lastPoint, latestLabel)
+                drawLatestReading(lastPoint, latestLabel, colors.NavyStrong, colors.BgElevated, colors.Accent)
             }
         }
     }
@@ -212,12 +214,18 @@ private fun weightTicks(lowest: Double, highest: Double): List<Double> {
     return List(steps + 1) { (firstTick + it) * step }
 }
 
-private fun DrawScope.drawLatestReading(point: Offset, label: TextLayoutResult) {
+private fun DrawScope.drawLatestReading(
+    point: Offset,
+    label: TextLayoutResult,
+    markerColor: Color,
+    outlineColor: Color,
+    bubbleColor: Color,
+) {
     val radius = 7.dp.toPx()
     val badge = SetBadgeShape.createOutline(Size(radius * 2, radius * 2), layoutDirection, this)
     translate(point.x - radius, point.y - radius) {
-        drawOutline(badge, HeavyLiftsColors.White, style = Stroke(width = 2.dp.toPx()))
-        drawOutline(badge, HeavyLiftsColors.AccentStrong)
+        drawOutline(badge, outlineColor, style = Stroke(width = 2.dp.toPx()))
+        drawOutline(badge, markerColor)
     }
 
     val bubble = Size(label.size.width + 16.dp.toPx(), label.size.height + 8.dp.toPx())
@@ -226,6 +234,6 @@ private fun DrawScope.drawLatestReading(point: Offset, label: TextLayoutResult) 
     val bottom = point.y - 12.dp.toPx()
     val left = (point.x - bubble.width / 2f).coerceIn(0f, size.width - bubble.width)
     val topLeft = Offset(left, bottom - bubble.height)
-    drawRoundRect(HeavyLiftsColors.Navy, topLeft, bubble, CornerRadius(8.dp.toPx()))
+    drawRoundRect(bubbleColor, topLeft, bubble, CornerRadius(8.dp.toPx()))
     drawText(label, topLeft = topLeft + Offset(8.dp.toPx(), 4.dp.toPx()))
 }

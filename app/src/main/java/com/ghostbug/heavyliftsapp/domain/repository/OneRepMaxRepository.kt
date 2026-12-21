@@ -25,4 +25,6 @@ interface OneRepMaxRepository {
     suspend fun update(entity: OneRepMaxEntity)
 
     suspend fun getByDate(exerciseId: Long, date: Long): OneRepMaxEntity?
+
+    suspend fun replaceTimeline(exerciseId: Long, records: List<OneRepMaxEntity>)
 }
