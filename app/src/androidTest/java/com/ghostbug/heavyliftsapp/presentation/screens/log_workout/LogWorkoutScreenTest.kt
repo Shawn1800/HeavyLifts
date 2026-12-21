@@ -239,6 +239,10 @@ class LogWorkoutScreenTest {
     }
 
     private class StubOneRepMaxRepository : OneRepMaxRepository {
+        override suspend fun replaceTimeline(
+            exerciseId: Long,
+            records: List<OneRepMaxEntity>
+        ) = Unit
         override val updates = MutableSharedFlow<Unit>()
 
         override suspend fun insert(entity: OneRepMaxEntity) = Unit

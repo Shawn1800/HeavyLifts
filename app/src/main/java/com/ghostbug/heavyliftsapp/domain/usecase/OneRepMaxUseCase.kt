@@ -32,7 +32,7 @@ class OneRepMaxUseCase(
         }.toSortedMap()
 
 
-        oneRepMaxRepository.deleteByExercise(exerciseId)
+        val records  = mutableListOf<OneRepMaxEntity>()
 
         var runningPersonalBest = 0.0f
         
@@ -42,7 +42,7 @@ class OneRepMaxUseCase(
             val prevBest = runningPersonalBest
             val changePercent = if (prevBest > 0) ((sessionMax1RM - prevBest) / prevBest) * 100 else 0.0f
 
-            oneRepMaxRepository.insert(
+            records.add(
                 OneRepMaxEntity(
                     id = 0,
                     exerciseId = exerciseId,
@@ -57,6 +57,12 @@ class OneRepMaxUseCase(
             if (sessionMax1RM > runningPersonalBest) {
                 runningPersonalBest = sessionMax1RM
             }
+
         }
+        oneRepMaxRepository.replaceTimeline(
+            exerciseId = exerciseId,
+            records = records
+        )
+
     }
 }
