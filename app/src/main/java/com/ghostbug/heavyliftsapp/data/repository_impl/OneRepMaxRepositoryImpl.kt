@@ -232,8 +232,8 @@ class OneRepMaxRepositoryImpl(
                 }
 
             // 3. Insert calculated records
-            for (dto in dtos) {
-                postgrest.from(TABLE_ONE_REP_MAX).insert(dto)
+            if (dtos.isNotEmpty()) {
+                postgrest.from(TABLE_ONE_REP_MAX).insert(dtos)
             }
 
             // 4. Notify Home only once
