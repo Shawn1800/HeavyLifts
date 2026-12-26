@@ -29,11 +29,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -70,14 +72,19 @@ import com.ghostbug.heavyliftsapp.presentation.ui.components.SheetSelectionCheck
 import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 
 @Composable
 internal fun SettingsScreen(
     onOpenProfile: () -> Unit,
     onOpenAppearance: () -> Unit,
     onOpenAbout: () -> Unit,
+    onExerciseWeightUnitChange: (ExerciseWeightUnit) -> Unit,
     bottomBarPadding: Dp,
 ) {
+    val weightUnit = LocalExerciseWeightUnit.current
+    var showWeightUnits by rememberSaveable { mutableStateOf(false) }
     SettingsPage(
         title = stringResource(R.string.nav_settings),
         bottomBarPadding = bottomBarPadding,
@@ -106,6 +113,18 @@ internal fun SettingsScreen(
                     iconColor = palette.OnInfoSoft,
                     onClick = onOpenAppearance,
                 )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    color = colors.outlineVariant,
+                )
+                SettingsRow(
+                    title = stringResource(R.string.settings_exercise_weight_unit),
+                    description = stringResource(weightUnit.labelRes),
+                    icon = Icons.Filled.FitnessCenter,
+                    iconBackground = colors.tertiaryContainer,
+                    iconColor = colors.onTertiaryContainer,
+                    onClick = { showWeightUnits = true },
+                )
             }
         }
         item {
@@ -122,7 +141,26 @@ internal fun SettingsScreen(
             }
         }
     }
+    if (showWeightUnits) {
+        SettingsPicker(
+            title = stringResource(R.string.settings_exercise_weight_unit),
+            options = ExerciseWeightUnit.entries,
+            selected = weightUnit,
+            labelRes = { it.labelRes },
+            onSelect = { selected ->
+                showWeightUnits = false
+                onExerciseWeightUnitChange(selected)
+            },
+            onDismiss = { showWeightUnits = false },
+        )
+    }
 }
+
+private val ExerciseWeightUnit.labelRes: Int
+    get() = when (this) {
+        ExerciseWeightUnit.KG -> R.string.settings_unit_kilograms
+        ExerciseWeightUnit.LBS -> R.string.settings_unit_pounds
+    }
 
 @Composable
 internal fun AboutScreen(onBack: () -> Unit) {
@@ -207,7 +245,7 @@ internal fun AppearanceScreen(
                     verticalAlignment = Alignment.Top,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.LightMode,
+                        imageVector = appearance.icon,
                         contentDescription = null,
                         tint = emphasis,
                         modifier = Modifier.padding(top = 3.dp).size(24.dp),
@@ -359,22 +397,43 @@ private fun SettingsRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ThemePicker(
     appearance: AppAppearance,
     onSelect: (AppAppearance) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    SelectionSheet(
+    SettingsPicker(
+        title = stringResource(R.string.settings_app_theme),
+        options = AppAppearance.entries,
         selected = appearance,
+        labelRes = { it.labelRes },
+        icon = { it.icon },
+        onSelect = onSelect,
+        onDismiss = onDismiss,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T : Any> SettingsPicker(
+    title: String,
+    options: List<T>,
+    selected: T,
+    labelRes: (T) -> Int,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit,
+    icon: ((T) -> ImageVector)? = null,
+) {
+    SelectionSheet(
+        selected = selected,
         onSelect = onSelect,
         onDismiss = onDismiss,
         sheetState = rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         ),
-    ) { selectedAppearance, select ->
+    ) { selectedOption, select ->
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 20.dp),
@@ -382,7 +441,7 @@ internal fun ThemePicker(
         ) {
             item {
                 Text(
-                    text = stringResource(R.string.settings_app_theme),
+                    text = title,
                     modifier = Modifier
                         .padding(start = 4.dp, top = 4.dp, bottom = 8.dp)
                         .semantics { heading() },
@@ -394,10 +453,11 @@ internal fun ThemePicker(
                     modifier = Modifier.selectableGroup(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AppAppearance.entries.forEach { option ->
-                        ThemeOption(
-                            option = option,
-                            selected = option == selectedAppearance,
+                    options.forEach { option ->
+                        SettingsOption(
+                            label = stringResource(labelRes(option)),
+                            icon = icon?.invoke(option),
+                            selected = option == selectedOption,
                             onSelect = { select(option) },
                         )
                     }
@@ -408,19 +468,24 @@ internal fun ThemePicker(
 }
 
 @Composable
-private fun ThemeOption(option: AppAppearance, selected: Boolean, onSelect: () -> Unit) {
+private fun SettingsOption(
+    label: String,
+    icon: ImageVector?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val interactions = remember { MutableInteractionSource() }
     val motion = MaterialTheme.motionScheme
     val background by animateColorAsState(
         if (selected) colors.primaryContainer else colors.background,
         motion.fastEffectsSpec(),
-        label = "Theme option background",
+        label = "Settings option background",
     )
     val foreground by animateColorAsState(
         if (selected) colors.onPrimaryContainer else colors.onSurface,
         motion.fastEffectsSpec(),
-        label = "Theme option content",
+        label = "Settings option content",
     )
     Surface(
         modifier = Modifier.fillMaxWidth().sheetPress(interactions),
@@ -443,14 +508,11 @@ private fun ThemeOption(option: AppAppearance, selected: Boolean, onSelect: () -
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val icon = when (option) {
-                AppAppearance.LIGHT -> Icons.Filled.LightMode
-                AppAppearance.DARK -> Icons.Filled.DarkMode
-                AppAppearance.SYSTEM -> Icons.Filled.SettingsBrightness
+            if (icon != null) {
+                Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
             }
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
-                text = stringResource(option.labelRes),
+                text = label,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -459,9 +521,18 @@ private fun ThemeOption(option: AppAppearance, selected: Boolean, onSelect: () -
     }
 }
 
+private val AppAppearance.icon: ImageVector
+    get() = when (this) {
+        AppAppearance.LIGHT -> Icons.Filled.LightMode
+        AppAppearance.LIGHT_BLUE -> Icons.Filled.WaterDrop
+        AppAppearance.DARK -> Icons.Filled.DarkMode
+        AppAppearance.SYSTEM -> Icons.Filled.SettingsBrightness
+    }
+
 private val AppAppearance.labelRes: Int
     get() = when (this) {
         AppAppearance.LIGHT -> R.string.settings_theme_light
+        AppAppearance.LIGHT_BLUE -> R.string.settings_theme_light_blue
         AppAppearance.DARK -> R.string.settings_theme_dark
         AppAppearance.SYSTEM -> R.string.settings_theme_system
     }

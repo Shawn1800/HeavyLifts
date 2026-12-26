@@ -1,6 +1,8 @@
 package com.ghostbug.heavyliftsapp.data.repository_impl
 
 import android.util.Log
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
 import com.ghostbug.heavyliftsapp.domain.repository.AuthRepository
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.providers.Github
@@ -16,10 +18,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 
 class AuthRepositoryImpl(
     private val auth: Auth,
-    val postgrest: Postgrest
+    private val postgrest: Postgrest,
+    private val credentialManager: CredentialManager,
 ) : AuthRepository {
     private val gitHubSignInScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val gitHubSignInMutex = Mutex()
@@ -42,7 +47,9 @@ class AuthRepositoryImpl(
 
     override suspend fun signInWithGitHub() {
         gitHubSignInMutex.withLock {
-            auth.signInWith(Github)
+            auth.signInWith(Github) {
+                queryParams["prompt"] = "select_account"
+            }
         }
     }
 
@@ -77,6 +84,28 @@ class AuthRepositoryImpl(
 
     override suspend fun signOut() {
         auth.signOut()
+    }
+
+    override suspend fun switchAccount() {
+        // A network failure must not lock the user into an unfinished account on this device.
+        val signedOut = try {
+            withTimeoutOrNull(3.seconds) { auth.signOut() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (signedOut == null) auth.clearSession()
+
+        try {
+            withTimeoutOrNull(2.seconds) {
+                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AUTH", "Could not clear credential provider state: ${e.javaClass.simpleName}")
+        }
     }
 
     override suspend fun deleteAccount() {

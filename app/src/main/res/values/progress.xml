@@ -3,9 +3,8 @@
     <string name="progress_title">Progress</string>
     <string name="progress_select_exercise">Select exercise</string>
     <string name="progress_all_time_pr">ALL-TIME PR</string>
-    <string name="progress_weight_kg">%1$s kg</string>
     <string name="progress_weight_change">%1$s since first session</string>
-    <string name="progress_estimated_pr">1RM %1$s kg</string>
+    <string name="progress_estimated_pr">1RM %1$s</string>
     <string name="progress_progression">Progression</string>
     <string name="progress_metric_top_weight">weight</string>
     <string name="progress_metric_estimated_max">1RM</string>
@@ -15,8 +14,8 @@
     <string name="progress_range_year">1 year</string>
     <string name="progress_range_all">All</string>
     <string name="progress_no_sessions_in_range">No sessions in this date range.</string>
-    <string name="progress_session_set">%1$s kg × %2$s</string>
-    <string name="progress_session_pr_increase">+%1$s kg PR</string>
+    <string name="progress_session_set">%1$s × %2$s</string>
+    <string name="progress_session_pr_increase">+%1$s PR</string>
     <string name="progress_chart_summary">%1$s chart. Date range %2$s to %3$s. Lowest %4$s. Highest %5$s. Latest %6$s.</string>
     <string name="progress_chart_single_session">%1$s chart. %2$s, %3$s.</string>
     <string name="progress_loading">Loading progress…</string>

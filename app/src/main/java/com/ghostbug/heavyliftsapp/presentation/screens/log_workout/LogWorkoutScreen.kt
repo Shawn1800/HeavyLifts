@@ -54,7 +54,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -71,16 +73,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.WorkoutEntryEntity
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.ExerciseProgressSection
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetNumberBadge
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 private val WeightInputPattern = Regex("[0-9]*(?:[.,][0-9]*)?")
-private val WeightStep = BigDecimal("0.5")
 
 @Composable
 fun LogWorkoutScreen(
@@ -133,19 +137,30 @@ private fun LogWorkoutContent(
     onEvent: (LogWorkoutEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var weightValue by remember { mutableStateOf(TextFieldValue("1.0")) }
-    var repsValue by remember { mutableStateOf(TextFieldValue("20")) }
+    val unit = LocalExerciseWeightUnit.current
+    val exerciseId = state.exercise?.id
+    var originalWeightKg by remember(exerciseId, state.dateMillis) {
+        mutableStateOf<Float?>(state.sets.lastOrNull()?.weight ?: 1f)
+    }
+    var weightValue by remember(exerciseId, state.dateMillis) {
+        mutableStateOf(TextFieldValue(unit.inputText(originalWeightKg ?: 1f)))
+    }
+    var fieldUnit by remember(exerciseId, state.dateMillis) { mutableStateOf(unit) }
+    var repsValue by remember(exerciseId, state.dateMillis) {
+        mutableStateOf(TextFieldValue(state.sets.lastOrNull()?.reps?.toString() ?: "20"))
+    }
     val clearedSets = state.hasDeletedSet && state.sets.isEmpty()
-    var inputChanged by remember(clearedSets) { mutableStateOf(false) }
+    var inputChanged by remember(exerciseId, state.dateMillis, clearedSets) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val repsFocusRequester = remember { FocusRequester() }
     val canEdit = state.exercise != null && !state.isUpdatingSets
 
-    LaunchedEffect(state.exercise?.id, state.dateMillis) {
-        val lastSet = state.sets.lastOrNull()
-        weightValue = TextFieldValue(lastSet?.weight?.toString() ?: "1.0")
-        repsValue = TextFieldValue(lastSet?.reps?.toString() ?: "20")
-        inputChanged = false
+    LaunchedEffect(unit) {
+        if (fieldUnit != unit) {
+            originalWeightKg = fieldUnit.parseKilograms(weightValue.text, originalWeightKg)
+            weightValue = TextFieldValue(originalWeightKg?.let(unit::inputText).orEmpty())
+            fieldUnit = unit
+        }
     }
 
     fun updateWeight(value: TextFieldValue) {
@@ -163,9 +178,13 @@ private fun LogWorkoutContent(
     }
 
     fun stepWeight(delta: BigDecimal) {
-        val current = weightValue.text.replace(',', '.').toBigDecimalOrNull() ?: BigDecimal.ZERO
-        val next = current + delta
-        if (next.signum() > 0) {
+        val current = weightValue.text.replace(',', '.').toBigDecimalOrNull()
+        val next = when {
+            current != null -> current + delta
+            delta.signum() > 0 -> unit.inputRange.start
+            else -> return
+        }
+        if (next in unit.inputRange) {
             val text = next.toPlainString()
             updateWeight(TextFieldValue(text, selection = TextRange(text.length)))
         }
@@ -174,7 +193,7 @@ private fun LogWorkoutContent(
     fun stepReps(delta: Int) {
         val current = repsValue.text.toIntOrNull() ?: 0
         val next = current.toLong() + delta
-        if (next in 1L..Int.MAX_VALUE.toLong()) {
+        if (next in SetRepRange) {
             val text = next.toString()
             updateReps(TextFieldValue(text, selection = TextRange(text.length)))
         }
@@ -212,16 +231,19 @@ private fun LogWorkoutContent(
                     label = "WEIGHT",
                     value = weightValue,
                     onValueChange = ::updateWeight,
-                    fieldLabel = "Weight in kilograms",
-                    unitStr = "kg",
+                    fieldLabel = stringResource(
+                        if (unit == ExerciseWeightUnit.KG) R.string.workout_weight_kilograms
+                        else R.string.workout_weight_pounds
+                    ),
+                    unitStr = unit.symbol,
                     enabled = canEdit,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Decimal,
                         imeAction = ImeAction.Next
                     ),
                     keyboardActions = KeyboardActions(onNext = { repsFocusRequester.requestFocus() }),
-                    onDecrement = { stepWeight(-WeightStep) },
-                    onIncrement = { stepWeight(WeightStep) }
+                    onDecrement = { stepWeight(-unit.step) },
+                    onIncrement = { stepWeight(unit.step) }
                 )
 
                 // Reps Stepper Card
@@ -254,8 +276,8 @@ private fun LogWorkoutContent(
                         val weight = weightValue.text
                         val reps = repsValue.text
                         focusManager.clearFocus()
-                        onEvent(LogWorkoutEvent.OnAddingSets(exercise.id, weight, reps))
-                        if (parseSetInput(weight, reps) != null) inputChanged = false
+                        onEvent(LogWorkoutEvent.OnAddingSets(exercise.id, weight, reps, unit, originalWeightKg))
+                        if (parseSetInput(weight, reps, unit, originalWeightKg) != null) inputChanged = false
                     },
                     enabled = canEdit,
                     modifier = Modifier
@@ -332,7 +354,7 @@ private fun LogWorkoutContent(
                 onClick = {
                     focusManager.clearFocus()
                     val saveEvent = if (inputChanged || (state.sets.isEmpty() && !clearedSets)) {
-                        LogWorkoutEvent.SaveWorkout(weightValue.text, repsValue.text)
+                        LogWorkoutEvent.SaveWorkout(weightValue.text, repsValue.text, unit, originalWeightKg)
                     } else {
                         LogWorkoutEvent.SaveWorkout()
                     }
@@ -559,6 +581,8 @@ private fun LoggedSetRow(
     deleteEnabled: Boolean,
     onDelete: () -> Unit
 ) {
+    val unit = LocalExerciseWeightUnit.current
+    val locale = LocalConfiguration.current.locales[0]
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -577,8 +601,10 @@ private fun LoggedSetRow(
 
         Text(
             text = buildAnnotatedString {
-                append(set.weight.toString())
-                withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) { append(" kg") }
+                append(unit.format(set.weight, locale, minimumFractionDigits = 1))
+                withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) {
+                    append(" ${unit.symbol}")
+                }
                 append(" × ${set.reps}")
             },
             color = HeavyLiftsColors.Fg1,

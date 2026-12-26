@@ -7,5 +7,6 @@ data class ExerciseState (
     val searchQuery :String="",
     val selectedCategory : String?=null,
     val isSearching : Boolean=false,
+    val loadFailed: Boolean = false,
     val categories: List<String> = emptyList(),
 )

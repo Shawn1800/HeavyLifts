@@ -2,11 +2,15 @@
     <string name="nav_settings">Settings</string>
     <string name="settings_profile">Profile</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_exercise_weight_unit">Exercise weight unit</string>
+    <string name="settings_unit_kilograms">Kilograms (kg)</string>
+    <string name="settings_unit_pounds">Pounds (lbs)</string>
     <string name="settings_profile_description">Manage your account and personal details</string>
     <string name="settings_appearance_description">Choose how HeavyLifts looks</string>
     <string name="settings_app_theme">App theme</string>
-    <string name="settings_app_theme_description">Switch between light, dark, or your device’s theme</string>
+    <string name="settings_app_theme_description">Choose a theme or follow your device’s settings</string>
     <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_light_blue">Light blue</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_system">Follow system</string>
     <string name="settings_back">Back to Settings</string>

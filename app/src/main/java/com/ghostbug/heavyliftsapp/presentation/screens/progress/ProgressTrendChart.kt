@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -40,7 +41,8 @@ import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.ProgressChartPoint
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetBadgeShape
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
-import java.text.NumberFormat
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
+import com.ghostbug.heavyliftsapp.presentation.units.weightNumberFormat
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.ceil
@@ -59,14 +61,18 @@ internal fun ProgressTrendChart(
 
     val first = points.first()
     val latest = points.last()
-    val lowest = points.minOf { it.weight }.toDouble()
-    val highest = points.maxOf { it.weight }.toDouble()
-    val ticks = weightTicks(lowest, highest)
+    val unit = LocalExerciseWeightUnit.current
+    val weights = remember(points, unit) {
+        DoubleArray(points.size) { unit.fromKilograms(points[it].weight.toDouble()) }
+    }
+    val lowest = weights.min()
+    val highest = weights.max()
+    val ticks = weightTicks(lowest, highest, unit.step.toDouble())
 
     val locale = LocalConfiguration.current.locales[0]
-    val numberFormat = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }
-    val weightFormat = stringResource(R.string.progress_weight_kg)
-    fun weightLabel(weight: Double) = weightFormat.format(locale, numberFormat.format(weight))
+    val numberFormat = remember(locale) { weightNumberFormat(locale) }
+    fun weightLabel(weight: Double) = "${numberFormat.format(weight)} ${unit.symbol}"
+    val latestWeightLabel = weightLabel(weights.last())
 
     val shortDate = DateTimeFormatter.ofPattern(
         DateFormat.getBestDateTimePattern(locale, if (first.date.year == latest.date.year) "MMMd" else "yMMMd"),
@@ -78,7 +84,7 @@ internal fun ProgressTrendChart(
             R.string.progress_chart_single_session,
             metricLabel,
             latest.date.format(spokenDate),
-            weightLabel(latest.weight.toDouble()),
+            latestWeightLabel,
         )
     } else {
         stringResource(
@@ -88,7 +94,7 @@ internal fun ProgressTrendChart(
             latest.date.format(spokenDate),
             weightLabel(lowest),
             weightLabel(highest),
-            weightLabel(latest.weight.toDouble()),
+            latestWeightLabel,
         )
     }
 
@@ -102,7 +108,7 @@ internal fun ProgressTrendChart(
     )
     val weightLabels = ticks.map { measurer.measure(weightLabel(it), labelStyle) }
     val latestLabel = measurer.measure(
-        weightLabel(latest.weight.toDouble()),
+        latestWeightLabel,
         labelStyle.copy(color = colors.OnAccent, fontWeight = FontWeight.Bold),
     )
     val axisWidth = weightLabels.maxOf { it.size.width }
@@ -155,9 +161,9 @@ internal fun ProgressTrendChart(
                     drawText(label, topLeft = Offset((axisWidth - label.size.width).toFloat(), y - label.size.height / 2f))
                 }
 
-                val positions = points.map { point ->
+                val positions = points.mapIndexed { index, point ->
                     val fraction = if (elapsedDays == 0L) 0.5f else (point.date.toEpochDay() - firstDay).toFloat() / elapsedDays
-                    Offset(plotLeft + (plotRight - plotLeft) * fraction, weightY(point.weight.toDouble()))
+                    Offset(plotLeft + (plotRight - plotLeft) * fraction, weightY(weights[index]))
                 }
                 val lastPoint = positions.last()
                 val dateTop = plotBottom + 10.dp.toPx()
@@ -203,8 +209,8 @@ internal fun ProgressTrendChart(
     }
 }
 
-private fun weightTicks(lowest: Double, highest: Double): List<Double> {
-    val minimumInterval = maxOf(0.5, Math.ulp(highest) * 4)
+private fun weightTicks(lowest: Double, highest: Double, unitStep: Double): List<Double> {
+    val minimumInterval = maxOf(unitStep, Math.ulp(highest) * 4)
     val interval = ((highest - lowest) / 3).coerceAtLeast(minimumInterval)
     val magnitude = 10.0.pow(floor(log10(interval)))
     val step = ceil(interval / magnitude) * magnitude

@@ -1,19 +1,34 @@
 package com.ghostbug.heavyliftsapp.presentation.screens
 
+import android.content.Context
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.ExercisePickerSheet
+import com.ghostbug.heavyliftsapp.presentation.screens.settings.AppearanceScreen
+import com.ghostbug.heavyliftsapp.presentation.screens.settings.SettingsScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.settings.ThemePicker
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.LightPalette
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightPreferences
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -57,6 +72,84 @@ class SheetMotionTest {
             composeRule.mainClock.autoAdvance = true
         }
         option.assertDoesNotExist()
+    }
+
+    @Test
+    fun lightBlueCanBeSelectedAndSwitchedBackOnADarkDevice() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val appearance = mutableStateOf(AppAppearance.LIGHT)
+        var appBackground = Color.Unspecified
+        var materialSurface = Color.Unspecified
+        composeRule.setContent {
+            Demo103Theme(palette = appearance.value.palette(systemDark = true)) {
+                val palette = HeavyLiftsColors
+                val scheme = MaterialTheme.colorScheme
+                SideEffect {
+                    appBackground = palette.Bg
+                    materialSurface = scheme.surface
+                }
+                AppearanceScreen(
+                    appearance = appearance.value,
+                    onAppearanceChange = { appearance.value = it },
+                    onBack = {},
+                )
+            }
+        }
+
+        fun choose(label: Int, expected: AppAppearance, background: Color) {
+            composeRule.onNodeWithText(context.getString(R.string.settings_app_theme)).performClick()
+            composeRule.onNodeWithText(context.getString(label)).performClick()
+            composeRule.runOnIdle {
+                assertEquals(expected, appearance.value)
+                assertEquals(background, appBackground)
+                assertEquals(background, materialSurface)
+            }
+        }
+
+        choose(R.string.settings_theme_light_blue, AppAppearance.LIGHT_BLUE, Color(0xFFB9E5F9))
+        choose(R.string.settings_theme_light, AppAppearance.LIGHT, LightPalette.Bg)
+        choose(R.string.settings_theme_system, AppAppearance.SYSTEM, DarkPalette.Bg)
+    }
+
+    @Test
+    fun exerciseWeightSelectionUpdatesSettingsAndSurvivesReopening() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val storage = context.getSharedPreferences("test_exercise_units", Context.MODE_PRIVATE)
+        storage.edit().clear().apply()
+        val preferences = ExerciseWeightPreferences(storage)
+        val title = context.getString(R.string.settings_exercise_weight_unit)
+        val kilograms = context.getString(R.string.settings_unit_kilograms)
+        val pounds = context.getString(R.string.settings_unit_pounds)
+        composeRule.setContent {
+            Demo103Theme {
+                CompositionLocalProvider(LocalExerciseWeightUnit provides preferences.unit) {
+                    SettingsScreen(
+                        onOpenProfile = {},
+                        onOpenAppearance = {},
+                        onOpenAbout = {},
+                        onExerciseWeightUnitChange = preferences::select,
+                        bottomBarPadding = 0.dp,
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText(kilograms).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(title).performClick()
+        composeRule.onNodeWithText(pounds).performClick()
+        composeRule.onNodeWithText(pounds).assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(ExerciseWeightUnit.LBS, ExerciseWeightPreferences(storage).unit) }
+
+        composeRule.onNodeWithText(title).performClick()
+        composeRule.onNodeWithText(kilograms).assertIsDisplayed()
+        pressBack()
+        composeRule.onNodeWithText(kilograms).assertDoesNotExist()
+        composeRule.runOnIdle { assertEquals(ExerciseWeightUnit.LBS, preferences.unit) }
+
+        composeRule.onNodeWithText(title).performClick()
+        composeRule.onNodeWithText(kilograms).performClick()
+        composeRule.onNodeWithText(kilograms).assertIsDisplayed()
+        composeRule.runOnIdle { assertEquals(ExerciseWeightUnit.KG, ExerciseWeightPreferences(storage).unit) }
     }
 
     @Test

@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,6 +114,10 @@ internal fun ExerciseSelectionSheetContent(
         ) {
             when {
                 state.isSearching -> ExerciseLoadingIndicator()
+                state.loadFailed -> ExerciseErrorMessage(
+                    message = stringResource(R.string.exercise_catalog_unavailable),
+                    onRetry = { viewModel.onEvent(ExerciseEvent.RetryCatalog) },
+                )
                 state.exercises.isEmpty() -> ExerciseEmptyState(
                     hasQuery = state.searchQuery.isNotBlank(),
                     hasCategory = state.selectedCategory != null,
@@ -332,15 +337,12 @@ private fun ExerciseCard(
     ) {
         ExerciseCategoryIcon(
             category = exercise.category,
-            modifier = Modifier
-                .size(54.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(HeavyLiftsColors.AccentSoft)
+            modifier = Modifier.size(54.dp),
         ) {
             Icon(
                 imageVector = Icons.Default.FitnessCenter,
                 contentDescription = null,
-                tint = HeavyLiftsColors.OnAccentSoft,
+                tint = HeavyLiftsColors.NavyStrong,
                 modifier = Modifier.size(25.dp)
             )
         }
@@ -459,7 +461,7 @@ private fun ExerciseEmptyState(hasQuery: Boolean, hasCategory: Boolean) {
 // ─── Error ────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun ExerciseErrorMessage(message: String) {
+private fun ExerciseErrorMessage(message: String, onRetry: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
@@ -491,6 +493,9 @@ private fun ExerciseErrorMessage(message: String) {
                 modifier = Modifier.padding(horizontal = 32.dp),
                 lineHeight = 20.sp
             )
+            TextButton(onClick = onRetry) {
+                Text(stringResource(R.string.exercise_retry))
+            }
         }
     }
 }

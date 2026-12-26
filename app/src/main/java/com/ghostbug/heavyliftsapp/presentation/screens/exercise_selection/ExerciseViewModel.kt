@@ -2,126 +2,73 @@ package com.ghostbug.heavyliftsapp.presentation.screens.exercise_selection
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.domain.repository.ExerciseRepository
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-@OptIn(FlowPreview::class)
 class ExerciseViewModel(
-    private val repository: ExerciseRepository,
+    repository: ExerciseRepository,
 ) : ViewModel() {
-
     private val _searchQuery = MutableStateFlow("")
     private val _selectedCategory = MutableStateFlow<String?>(null)
-    private val _categories = MutableStateFlow<Map<String, List<String>>?>(null)
+    private val retry = MutableSharedFlow<Unit>()
 
     private val _uiEvent = MutableSharedFlow<ExerciseUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
 
-    // ── UI State ──────────────────────────────────────────────────────────
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val filteredExercises = combine(
-        _searchQuery.debounce(300),
-        _selectedCategory
-    ) { query, category ->
-        query to category
-    }.flatMapLatest { (query, category) ->
-        flow<FilterResult?> {
-            val exercises = try {
-                val isUnfiltered = query.isBlank() && category == null
-                val catalog = if (isUnfiltered || _categories.value == null) {
-                    loadCatalog()
-                } else {
-                    emptyList()
-                }
-
-                when {
-                    category != null -> _categories.value?.get(category).orEmpty()
-                        .flatMap { storedCategory ->
-                            if (query.isBlank()) repository.getExerciseByCategory(storedCategory)
-                            else repository.searchExerciseByCategory(query, storedCategory)
-                        }
-                        .distinctBy { it.id }
-                    query.isNotBlank() -> repository.searchExercises(query)
-                    else -> catalog
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                emptyList()
-            }
-            emit(FilterResult(query, category, exercises))
-        }.onStart { emit(null) }
-    }
-
-    private suspend fun loadCatalog(): List<ExerciseEntity> {
-        return try {
-            repository.getAllExercises().also { exercises ->
-                _categories.value = exercises.map { it.category }
-                    .filter { it.isNotBlank() }
-                    .distinct()
-                    .groupBy { it.trim().lowercase().replaceFirstChar(Char::titlecase) }
-                    .toSortedMap(String.CASE_INSENSITIVE_ORDER)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            emptyList()
+    private val catalog = repository.observeExercises()
+        .map { exercises ->
+            val categories = exercises.map { it.category.displayCategory() }
+                .filter { it.isNotBlank() }
+                .distinct()
+                .sortedWith(String.CASE_INSENSITIVE_ORDER)
+            if (_selectedCategory.value !in categories) _selectedCategory.value = null
+            ExerciseState(exercises = exercises, categories = categories)
         }
-    }
+        .retryWhen { cause, _ ->
+            if (cause !is Exception) return@retryWhen false
+            emit(ExerciseState(loadFailed = true))
+            retry.first()
+            emit(ExerciseState(isSearching = true))
+            true
+        }
 
+    // Search and category changes filter the current Room snapshot without another fetch.
     val state: StateFlow<ExerciseState> = combine(
-        _searchQuery,
-        _selectedCategory,
-        _categories,
-        filteredExercises
-    ) { query, category, categories, result ->
-        val matchingResult = result?.takeIf { it.query == query && it.category == category }
-        ExerciseState(
-            exercises = matchingResult?.exercises.orEmpty(),
+        catalog, _searchQuery, _selectedCategory,
+    ) { snapshot, query, category ->
+        val search = query.trim()
+        snapshot.copy(
             searchQuery = query,
             selectedCategory = category,
-            isSearching = matchingResult == null,
-            categories = categories.orEmpty().keys.toList(),
+            exercises = snapshot.exercises.filter { exercise ->
+                (category == null || exercise.category.displayCategory() == category) &&
+                    exercise.exerciseName.contains(search, ignoreCase = true)
+            },
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = ExerciseState(isSearching = true)
+        initialValue = ExerciseState(isSearching = true),
     )
 
-    private data class FilterResult(
-        val query: String,
-        val category: String?,
-        val exercises: List<ExerciseEntity>,
-    )
+    private fun String.displayCategory() = trim().lowercase().replaceFirstChar(Char::titlecase)
 
     fun onEvent(event: ExerciseEvent) {
         when (event) {
-            is ExerciseEvent.OnSearchQueryChange -> {
-                _searchQuery.value = event.query
-            }
-            is ExerciseEvent.OnSelectCategory -> {
-                _selectedCategory.value = event.category
-            }
-            is ExerciseEvent.OnClearCategory -> {
-                _selectedCategory.value = null
-            }
+            is ExerciseEvent.OnSearchQueryChange -> _searchQuery.value = event.query
+            is ExerciseEvent.OnSelectCategory -> _selectedCategory.value = event.category
+            ExerciseEvent.OnClearCategory -> _selectedCategory.value = null
+            ExerciseEvent.RetryCatalog -> viewModelScope.launch { retry.emit(Unit) }
             is ExerciseEvent.OnAddExercise -> {
                 val currentState = state.value
                 if (currentState.searchQuery != _searchQuery.value ||

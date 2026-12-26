@@ -1,5 +1,6 @@
 package com.ghostbug.heavyliftsapp.presentation.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
@@ -8,20 +9,20 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.shape.RoundedCornerShape
 
-private fun HeavyLiftsPalette.toColorScheme(darkMode: Boolean) =
-    (if (darkMode) darkColorScheme() else lightColorScheme()).copy(
+private fun HeavyLiftsPalette.toColorScheme() =
+    (if (isDark) darkColorScheme() else lightColorScheme()).copy(
         primary = Accent,
         onPrimary = OnAccent,
         primaryContainer = AccentSoft,
         onPrimaryContainer = OnAccentSoft,
-        inversePrimary = if (darkMode) LightPalette.Accent else DarkPalette.NavyStrong,
+        inversePrimary = if (isDark) LightPalette.Accent else DarkPalette.NavyStrong,
         secondary = BgChip,
         onSecondary = Fg1,
         secondaryContainer = BgChip,
@@ -44,8 +45,8 @@ private fun HeavyLiftsPalette.toColorScheme(darkMode: Boolean) =
         surfaceDim = Bg,
         surfaceVariant = BgChip,
         onSurfaceVariant = Fg2,
-        inverseSurface = if (darkMode) LightPalette.BgElevated else DarkPalette.BgElevated,
-        inverseOnSurface = if (darkMode) LightPalette.Fg1 else DarkPalette.Fg1,
+        inverseSurface = if (isDark) LightPalette.BgElevated else DarkPalette.BgElevated,
+        inverseOnSurface = if (isDark) LightPalette.Fg1 else DarkPalette.Fg1,
         error = Danger,
         onError = OnDanger,
         errorContainer = DangerSoft,
@@ -54,9 +55,6 @@ private fun HeavyLiftsPalette.toColorScheme(darkMode: Boolean) =
         outlineVariant = BorderSubtle,
         scrim = Scrim,
     )
-
-private val LightScheme = LightPalette.toColorScheme(darkMode = false)
-private val DarkScheme = DarkPalette.toColorScheme(darkMode = true)
 
 private fun typeStyle(
     family: FontFamily,
@@ -100,11 +98,16 @@ private val HeavyLiftsShapes = Shapes(
 
 @Composable
 fun Demo103Theme(darkMode: Boolean = false, content: @Composable () -> Unit) {
-    val palette = if (darkMode) DarkPalette else LightPalette
+    Demo103Theme(palette = if (darkMode) DarkPalette else LightPalette, content = content)
+}
+
+@Composable
+internal fun Demo103Theme(palette: HeavyLiftsPalette, content: @Composable () -> Unit) {
+    val scheme = remember(palette) { palette.toColorScheme() }
     CompositionLocalProvider(LocalHeavyLiftsPalette provides palette) {
         MaterialTheme(
             motionScheme = MotionScheme.expressive(),
-            colorScheme = if (darkMode) DarkScheme else LightScheme,
+            colorScheme = scheme,
             typography = HeavyLiftsTypography,
             shapes = HeavyLiftsShapes,
             content = content,

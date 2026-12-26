@@ -4,6 +4,8 @@
     <string name="auth_reconnecting">Reconnecting to your account…</string>
     <string name="auth_profile_unavailable">Couldn’t load your profile.</string>
     <string name="auth_retry">Try again</string>
+    <string name="auth_switch_account">Use another account</string>
+    <string name="auth_sign_out_failed">Couldn’t sign out of this account. Please try again.</string>
     <string name="auth_continue_with_github">Continue with GitHub</string>
     <string name="auth_opening_github">Opening GitHub…</string>
     <string name="home">Home</string>
@@ -11,4 +13,6 @@
     <string name="add_exercise">Add exercise</string>
     <string name="exercise_category_all">All</string>
     <string name="exercise_category_empty">Try another category.</string>
+    <string name="exercise_catalog_unavailable">Couldn’t download exercises. Check your connection and try again.</string>
+    <string name="exercise_retry">Try again</string>
 </resources>

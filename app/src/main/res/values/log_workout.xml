@@ -1,0 +1,4 @@
+<resources>
+    <string name="workout_weight_kilograms">Weight in kilograms</string>
+    <string name="workout_weight_pounds">Weight in pounds</string>
+</resources>

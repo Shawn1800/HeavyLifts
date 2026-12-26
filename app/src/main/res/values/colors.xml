@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#FF1F43BE</color>
-    <color name="brand_primary_strong">#FF1F43BE</color>
-    <color name="brand_navy">#FF0D2233</color>
-    <color name="brand_surface">#FFB9E5F9</color>
+    <color name="brand_primary">#FF1547BA</color>
+    <color name="brand_primary_strong">@color/brand_primary</color>
+    <color name="brand_navy">#FF102A50</color>
+    <color name="brand_surface">#FFEDF3FC</color>
 </resources>

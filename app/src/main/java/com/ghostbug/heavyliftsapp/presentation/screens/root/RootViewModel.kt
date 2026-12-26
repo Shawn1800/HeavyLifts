@@ -3,8 +3,10 @@ package com.ghostbug.heavyliftsapp.presentation.screens.root
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ghostbug.heavyliftsapp.domain.repository.AuthRepository
 import com.ghostbug.heavyliftsapp.domain.repository.UserProfileRepository
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -20,17 +22,22 @@ import kotlinx.coroutines.launch
 class RootViewModel(
     sessionStatus: StateFlow<SessionStatus>,
     private val userProfileRepository: UserProfileRepository,
+    private val signOut: suspend () -> Unit,
 ) : ViewModel() {
 
     private val _gate = MutableStateFlow<AuthGate>(AuthGate.Loading)
     val gate: StateFlow<AuthGate> = _gate.asStateFlow()
     private val profileRetry = MutableStateFlow(0)
     private var hasAuthenticatedSession = false
+    // The process can outlive a dismissed task. Its session may still have a SignIn source.
+    private var restoredSession = sessionStatus.value is SessionStatus.Authenticated
     private var checkedUserId: String? = null
 
     init {
         viewModelScope.launch {
             combine(sessionStatus, profileRetry) { status, _ -> status }.collectLatest { status ->
+                // Wait for credential provider cleanup as well as the SDK's sign-out event.
+                if (_gate.value == AuthGate.SigningOut) return@collectLatest
                 when (status) {
                     SessionStatus.Initializing -> Unit
                     is SessionStatus.RefreshFailure -> {
@@ -41,12 +48,15 @@ class RootViewModel(
                     is SessionStatus.NotAuthenticated -> {
                         // SDK 3.4.1 can report a false sign-out while resuming an expired session.
                         if (status.isSignOut || !hasAuthenticatedSession) {
-                            hasAuthenticatedSession = false
-                            checkedUserId = null
-                            _gate.value = AuthGate.SignedOut
+                            showSignIn()
                         }
                     }
                     is SessionStatus.Authenticated -> {
+                        // A token refresh during setup must not turn a fresh sign-in into a restore.
+                        if (!hasAuthenticatedSession) {
+                            restoredSession = restoredSession || status.source == SessionSource.Storage ||
+                                status.source is SessionSource.Refresh
+                        }
                         hasAuthenticatedSession = true
                         val userId = status.session.user?.id
                         val profileResolved = _gate.value == AuthGate.Ready || _gate.value == AuthGate.NeedsOnboarding
@@ -63,6 +73,35 @@ class RootViewModel(
         profileRetry.update { it + 1 }
     }
 
+    fun switchAccount() {
+        when (_gate.value) {
+            AuthGate.NeedsOnboarding, AuthGate.ProfileUnavailable,
+            AuthGate.RestoringSession, AuthGate.SignOutFailed -> signOutToSignIn()
+            else -> Unit
+        }
+    }
+
+    private fun signOutToSignIn() {
+        _gate.value = AuthGate.SigningOut
+        viewModelScope.launch {
+            try {
+                signOut()
+                showSignIn()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _gate.value = AuthGate.SignOutFailed
+            }
+        }
+    }
+
+    private fun showSignIn() {
+        hasAuthenticatedSession = false
+        restoredSession = false
+        checkedUserId = null
+        _gate.value = AuthGate.SignedOut
+    }
+
     fun onProfileCompleted() {
         if (_gate.value == AuthGate.NeedsOnboarding) {
             _gate.value = AuthGate.Ready
@@ -75,7 +114,11 @@ class RootViewModel(
             val complete = userProfileRepository.isProfileComplete()
             currentCoroutineContext().ensureActive()
             checkedUserId = userId
-            _gate.value = if (complete) AuthGate.Ready else AuthGate.NeedsOnboarding
+            when {
+                complete -> _gate.value = AuthGate.Ready
+                restoredSession -> signOutToSignIn()
+                else -> _gate.value = AuthGate.NeedsOnboarding
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -88,6 +131,7 @@ class RootViewModel(
 class RootViewModelFactory(
     private val auth: Auth,
     private val userProfileRepository: UserProfileRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (!modelClass.isAssignableFrom(RootViewModel::class.java)) {
@@ -95,6 +139,6 @@ class RootViewModelFactory(
         }
 
         @Suppress("UNCHECKED_CAST")
-        return RootViewModel(auth.sessionStatus, userProfileRepository) as T
+        return RootViewModel(auth.sessionStatus, userProfileRepository, authRepository::switchAccount) as T
     }
 }

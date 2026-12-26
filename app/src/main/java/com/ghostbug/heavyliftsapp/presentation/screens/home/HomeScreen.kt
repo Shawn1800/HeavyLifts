@@ -1,5 +1,6 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.home
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -19,6 +20,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,8 +44,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +53,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,16 +64,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,12 +81,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.ghostbug.heavyLifts.R
+import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
+import com.ghostbug.heavyliftsapp.domain.model.WorkoutEntryEntity
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExerciseCategoryIcon
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
-import com.ghostbug.heavyliftsapp.presentation.ui.components.SetBadgeShape
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SetNumberBadge
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
@@ -213,16 +216,7 @@ internal fun HomeContent(
                 Spacer(Modifier.height(16.dp))
                 WeeklyCalendar(pagerState, firstMonday, state.selectedDate, state.setCounts, onDateSelected)
                 AnimatedSessionSummary(if (loaded) state.workouts else emptyList())
-                Text(
-                    text = stringResource(
-                        if (canEdit) R.string.calendar_today_exercises else R.string.calendar_exercises
-                    ),
-                    modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 10.dp),
-                    color = HeavyLiftsColors.Fg1,
-                    fontFamily = HeavyLiftsType.Display,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                ExercisesHeading()
                 AnimatedVisibility(
                     visibleState = emptyState,
                     enter = EnterTransition.None,
@@ -246,7 +240,7 @@ internal fun HomeContent(
                                 placementSpec = motion.defaultSpatialSpec(),
                                 fadeOutSpec = motion.fastEffectsSpec(),
                             )
-                            .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                            .padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
                         onEdit = if (canEdit) {
                             { onEvent(HomeEvent.EditWorkout(workout.exercise.id)) }
                         } else {
@@ -274,89 +268,25 @@ private fun AnimatedSessionSummary(workouts: List<GroupedWorkout>) {
         if (entries.isEmpty()) {
             Spacer(Modifier.fillMaxWidth())
         } else {
-            SessionSummaryCard(entries, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
-        }
-    }
-}
-
-@Composable
-private fun SessionSummaryCard(workouts: List<GroupedWorkout>, modifier: Modifier = Modifier) {
-    val setCount = workouts.sumOf { it.sets.size }
-    val repCount = workouts.sumOf { workout -> workout.sets.sumOf { it.reps } }
-    val records = workouts.filter { it.changePercent?.let { change -> change.isFinite() && change > 0f } == true }
-    val exerciseCount = workouts.size
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(HeavyLiftsColors.BgElevated, RoundedCornerShape(40.dp))
-            .padding(horizontal = 22.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.home_session_summary),
-                    color = HeavyLiftsColors.NavyStrong,
-                    fontFamily = HeavyLiftsType.Body,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
-                )
-                Text(
-                    text = pluralStringResource(R.plurals.home_sets_logged, setCount, setCount),
-                    color = HeavyLiftsColors.Fg1,
-                    fontFamily = HeavyLiftsType.Display,
-                    fontSize = 36.sp,
-                    lineHeight = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1).sp
-                )
-            }
-            Box(
-                modifier = Modifier.size(56.dp).background(HeavyLiftsColors.Reward, SetBadgeShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FitnessCenter,
-                    contentDescription = null,
-                    tint = HeavyLiftsColors.OnReward,
-                    modifier = Modifier.size(24.dp).rotate(-45f)
-                )
-            }
-        }
-        Text(
-            text = stringResource(
-                R.string.home_session_counts,
-                pluralStringResource(R.plurals.home_exercise_count, exerciseCount, exerciseCount),
-                pluralStringResource(R.plurals.home_rep_count, repCount, repCount)
-            ),
-            color = HeavyLiftsColors.Fg2,
-            fontFamily = HeavyLiftsType.Body,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp
-        )
-        if (records.isNotEmpty()) {
-                Text(
-                    text = if (records.size == 1) {
-                        stringResource(R.string.home_exercise_pr, records.single().exercise.exerciseName)
-                    } else {
-                        stringResource(R.string.home_multiple_exercise_prs, records.size)
-                    },
-                    modifier = Modifier.padding(vertical = 5.dp),
-                    color = HeavyLiftsColors.NavyStrong,
-                    fontFamily = HeavyLiftsType.Body,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
+            SessionSummaryCards(entries, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
         }
     }
 }
 
 // ─── Workout Card ─────────────────────────────────────────────────────────────
+
+@Composable
+private fun ExercisesHeading() {
+    Text(
+        text = stringResource(R.string.calendar_exercises),
+        modifier = Modifier.padding(start = 24.dp, top = 24.dp, bottom = 12.dp),
+        color = HeavyLiftsColors.Fg1,
+        style = MaterialTheme.typography.titleLarge,
+        fontSize = 20.sp,
+        lineHeight = 24.sp,
+        fontWeight = FontWeight.Bold,
+    )
+}
 
 @Composable
 private fun HeavyWorkoutCard(
@@ -379,13 +309,15 @@ private fun HeavyWorkoutCard(
         getExerciseInitials(workout.exercise.exerciseName)
     }
 
-    val topSet = workout.sets.maxByOrNull { it.weight } ?: workout.sets.firstOrNull()
+    val weightUnit = LocalExerciseWeightUnit.current
+    val locale = LocalConfiguration.current.locales[0]
+    val topSet = workout.sets.maxByOrNull { it.weight }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(HeavyLiftsColors.BgOverlay)
+            .clip(MaterialTheme.shapes.medium)
+            .background(HeavyLiftsColors.ExerciseCard)
     ) {
         Row(
             modifier = Modifier
@@ -395,15 +327,12 @@ private fun HeavyWorkoutCard(
                     onClickLabel = if (onEdit == null) setsAction else null,
                     onClick = onEdit ?: toggleSets
                 )
-                .padding(14.dp),
+                .padding(start = 15.dp, end = 2.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ExerciseCategoryIcon(
                 category = workout.exercise.category,
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HeavyLiftsColors.AccentSoft)
+                modifier = Modifier.size(52.dp),
             ) {
                 Text(
                     text = initials,
@@ -414,76 +343,61 @@ private fun HeavyWorkoutCard(
                 )
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
-
-            // Exercise Title & Details
-            Column(modifier = Modifier.weight(1f)) {
+            Spacer(Modifier.width(15.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = workout.exercise.exerciseName,
                     color = HeavyLiftsColors.Fg1,
-                    fontFamily = HeavyLiftsType.Display,
-                    fontSize = 18.sp,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontSize = 17.sp,
+                    lineHeight = 21.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                    text = buildString {
-                        append(workout.exercise.category)
-                        if (topSet != null) {
-                            append(" · ${topSet.weight} kg × ${topSet.reps}")
-                        }
-                    },
-                    color = HeavyLiftsColors.Fg3,
-                    fontFamily = HeavyLiftsType.Body,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // Percentage badge
-            workout.changePercent?.takeIf { it.isFinite() }?.let { percent ->
-                val label = (if (percent >= 0) "+" else "") + "%.0f%%".format(percent)
-                val (containerColor, contentColor) = when {
-                    percent > 0f -> HeavyLiftsColors.SuccessSoft to HeavyLiftsColors.Success
-                    percent < 0f -> HeavyLiftsColors.RegressionSoft to HeavyLiftsColors.Regression
-                    else -> HeavyLiftsColors.NeutralSoft to HeavyLiftsColors.Neutral
-                }
-                Surface(
-                    color = containerColor,
-                    shape = CircleShape
-                ) {
+                if (topSet != null) {
                     Text(
-                        text = label,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        color = contentColor,
-                        fontFamily = HeavyLiftsType.Body,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        text = stringResource(
+                            R.string.home_top_set,
+                            weightUnit.formatWithUnit(topSet.weight, locale, minimumFractionDigits = 1),
+                            topSet.reps,
+                        ),
+                        color = HeavyLiftsColors.Fg3,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontSize = 13.sp,
                     )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+            }
+
+            Spacer(Modifier.width(8.dp))
+            workout.changePercent?.takeIf { it.isFinite() }?.let { percent ->
+                Text(
+                    text = if (percent > 0f) "+%.0f%%".format(percent) else "%.0f%%".format(percent),
+                    color = when {
+                        percent > 0f -> HeavyLiftsColors.Success
+                        percent < 0f -> HeavyLiftsColors.Regression
+                        else -> HeavyLiftsColors.Neutral
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
             }
 
             if (onEdit == null) {
                 Icon(
-                    imageVector = Icons.Default.ChevronRight,
+                    imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = null,
                     tint = HeavyLiftsColors.Fg3,
-                    modifier = Modifier.size(24.dp).then(chevronModifier)
+                    modifier = Modifier.padding(12.dp).size(24.dp).then(chevronModifier),
                 )
             } else {
                 IconButton(onClick = toggleSets) {
                     Icon(
-                        imageVector = Icons.Default.ChevronRight,
+                        imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = setsAction,
                         tint = HeavyLiftsColors.Fg3,
-                        modifier = chevronModifier
+                        modifier = chevronModifier,
                     )
                 }
             }
@@ -505,7 +419,8 @@ private fun HeavyWorkoutCard(
                 workout.sets.forEachIndexed { index, set ->
                     HeavySetRow(
                         setNumber = index + 1,
-                        weight = set.weight,
+                        weight = weightUnit.format(set.weight, locale, minimumFractionDigits = 1),
+                        unit = weightUnit.symbol,
                         reps = set.reps,
                         onClick = onEdit
                     )
@@ -515,10 +430,40 @@ private fun HeavyWorkoutCard(
     }
 }
 
+@Preview(widthDp = 412, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(widthDp = 360)
+@Composable
+private fun ExerciseListPreview() {
+    fun lift(name: String, category: String, weight: Float, reps: Int, gain: Float) = GroupedWorkout(
+        exercise = ExerciseEntity(id = 1L, exerciseName = name, category = category),
+        sets = listOf(
+            WorkoutEntryEntity(exerciseId = 1L, weight = weight, reps = reps, sets = 1, date = 0, userId = ""),
+        ),
+        changePercent = gain,
+    )
+    Demo103Theme(darkMode = isSystemInDarkTheme()) {
+        Column(Modifier.background(HeavyLiftsColors.Bg).padding(bottom = 10.dp)) {
+            ExercisesHeading()
+            listOf(
+                lift("Incline Dumbbell Press", "Chest", 35f, 5, 3f),
+                lift("Chest Fly (Machine)", "Chest", 40f, 4, -3f),
+                lift("Tricep Pushdown", "Triceps", 55f, 6, -15f),
+            ).forEach { workout ->
+                HeavyWorkoutCard(
+                    workout = workout,
+                    onEdit = {},
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun HeavySetRow(
     setNumber: Int,
-    weight: Float,
+    weight: String,
+    unit: String,
     reps: Int,
     onClick: (() -> Unit)?
 ) {
@@ -548,7 +493,7 @@ private fun HeavySetRow(
         )
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "%.1f".format(weight),
+            text = weight,
             color = HeavyLiftsColors.Fg1,
             fontFamily = HeavyLiftsType.Display,
             fontSize = 20.sp,
@@ -556,7 +501,7 @@ private fun HeavySetRow(
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = "kg",
+            text = unit,
             color = HeavyLiftsColors.Fg3,
             fontFamily = HeavyLiftsType.Body,
             fontSize = 12.sp,

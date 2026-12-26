@@ -12,6 +12,7 @@ import com.ghostbug.heavyliftsapp.domain.usecase.GetExerciseProgressUseCase
 import com.ghostbug.heavyliftsapp.domain.usecase.OneRepMaxUseCase
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.ProgressLoadState
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.chartState
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -42,12 +43,12 @@ class LogWorkoutViewModel(
 
     fun onEvent(event: LogWorkoutEvent) {
         when (event) {
-            is LogWorkoutEvent.OnAddingSets -> handleAddSet(event.exerciseId, event.weight, event.reps)
+            is LogWorkoutEvent.OnAddingSets -> handleAddSet(event)
             is LogWorkoutEvent.DeleteSet -> handleDeleteSet(event.id)
             is LogWorkoutEvent.UpdateReps -> handleUpdateReps(event.id, event.reps)
             is LogWorkoutEvent.UpdateWeight -> handleUpdateWeight(event.id, event.weight)
             is LogWorkoutEvent.SetExerciseById -> handleSetExerciseById(event)
-            is LogWorkoutEvent.SaveWorkout -> saveWorkout(event.currentWeight, event.currentReps)
+            is LogWorkoutEvent.SaveWorkout -> saveWorkout(event)
             LogWorkoutEvent.RetryProgress -> _state.value.exercise?.id?.let(::loadExerciseProgress)
         }
     }
@@ -100,16 +101,13 @@ class LogWorkoutViewModel(
         }
     }
 
-    private fun handleAddSet(exerciseId: Long, weightStr: String, repsStr: String) {
+    private fun handleAddSet(event: LogWorkoutEvent.OnAddingSets) {
         val currentState = _state.value
-        if (currentState.isUpdatingSets || currentState.exercise?.id != exerciseId) return
+        if (currentState.isUpdatingSets || currentState.exercise?.id != event.exerciseId) return
 
-        val newSet = createDraftSet(currentState, exerciseId, weightStr, repsStr)
-        if (newSet == null) {
-            sendSnackbar("Enter valid weight and reps")
-            return
-        }
-
+        val newSet = createDraftSet(
+            currentState, event.weight, event.reps, event.unit, event.originalWeightKg,
+        ) ?: return
         _state.update { it.copy(sets = it.sets + newSet) }
     }
 
@@ -163,15 +161,25 @@ class LogWorkoutViewModel(
 
     private fun createDraftSet(
         currentState: LogWorkoutState,
-        exerciseId: Long,
         weightInput: String?,
         repsInput: String?,
+        unit: ExerciseWeightUnit,
+        originalWeightKg: Float?,
     ): WorkoutEntryEntity? {
-        val (weight, reps) = parseSetInput(weightInput, repsInput) ?: return null
+        val input = parseSetInput(weightInput, repsInput, unit, originalWeightKg)
+        if (input == null) {
+            val limits = unit.inputRange
+            sendSnackbar(
+                "Enter ${limits.start}–${limits.endInclusive} ${unit.symbol} " +
+                    "and ${SetRepRange.first}–${SetRepRange.last} reps"
+            )
+            return null
+        }
+        val (weight, reps) = input
         val setNumber = currentState.nextSetNumber
         return WorkoutEntryEntity(
             id = -setNumber.toLong(),
-            exerciseId = exerciseId,
+            exerciseId = currentState.exercise?.id ?: return null,
             weight = weight,
             reps = reps,
             sets = setNumber,
@@ -180,18 +188,15 @@ class LogWorkoutViewModel(
         )
     }
 
-    private fun saveWorkout(currentWeightStr: String?, currentRepsStr: String?) {
+    private fun saveWorkout(event: LogWorkoutEvent.SaveWorkout) {
         val currentState = _state.value
         val exerciseId = currentState.exercise?.id ?: return
         if (currentState.isUpdatingSets) return
 
-        val pendingSet = if (currentWeightStr != null || currentRepsStr != null) {
-            val set = createDraftSet(currentState, exerciseId, currentWeightStr, currentRepsStr)
-            if (set == null) {
-                sendSnackbar("Enter valid weight and reps")
-                return
-            }
-            set
+        val pendingSet = if (event.currentWeight != null || event.currentReps != null) {
+            createDraftSet(
+                currentState, event.currentWeight, event.currentReps, event.unit, event.originalWeightKg,
+            ) ?: return
         } else {
             null
         }
@@ -250,9 +255,15 @@ class LogWorkoutViewModel(
     }
 }
 
-internal fun parseSetInput(weight: String?, reps: String?): Pair<Float, Int>? {
-    val parsedWeight = weight?.replace(',', '.')?.toFloatOrNull()
-        ?.takeIf { it.isFinite() && it > 0f } ?: return null
-    val parsedReps = reps?.toIntOrNull()?.takeIf { it > 0 } ?: return null
+internal val SetRepRange = 1..1000
+
+internal fun parseSetInput(
+    weight: String?,
+    reps: String?,
+    unit: ExerciseWeightUnit = ExerciseWeightUnit.KG,
+    originalWeightKg: Float? = null,
+): Pair<Float, Int>? {
+    val parsedWeight = unit.parseKilograms(weight, originalWeightKg) ?: return null
+    val parsedReps = reps?.toIntOrNull()?.takeIf { it in SetRepRange } ?: return null
     return parsedWeight to parsedReps
 }

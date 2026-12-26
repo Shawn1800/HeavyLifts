@@ -13,6 +13,8 @@ interface AuthRepository {
 
     suspend fun signOut()
 
+    suspend fun switchAccount()
+
     suspend fun deleteAccount()
 
     fun getCurrentUserId(): String?

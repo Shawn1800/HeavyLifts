@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1780" viewBox="0 0 2160 1780" role="img" aria-labelledby="diagram-title diagram-desc">
+<title id="diagram-title">HeavyLifts — From cached reads to offline saves</title>
+<desc id="diagram-desc">The app always reads from Room. In the caching phase a workout needs server confirmation. In the offline-first phase Room saves sets and queues their upload together. WorkManager pushes and pulls changes when connected.</desc>
+<rect x="0" y="0" width="2160" height="1780" rx="0" fill="#fcfcf9" stroke="none" stroke-width="0"/>
+<rect id="app-mark" x="68" y="32" width="63" height="56" rx="18.67" fill="#142e47" stroke="none" stroke-width="2"/>
+<path id="bar" d="M79 60L120 60" fill="none" stroke="#a4f4d3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="plate0" d="M84 51L84 69" fill="none" stroke="#a4f4d3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="plate1" d="M91 46L91 74" fill="none" stroke="#a4f4d3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="plate2" d="M108 46L108 74" fill="none" stroke="#a4f4d3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="plate3" d="M115 51L115 69" fill="none" stroke="#a4f4d3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="brandname-0" x="149" y="69.62" font-size="34" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#142e47" xml:space="preserve">HeavyLifts</text>
+<text id="subbrand-0" x="398" y="66.24" font-size="19" font-weight="700" text-anchor="start" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#50667a" xml:space="preserve">ANDROID    /    PROPOSED ARCHITECTURE</text>
+<text id="page-title-0" x="65" y="153.73" font-size="61" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#172e45" xml:space="preserve">From cached reads to offline saves</text>
+<path id="underline" d="M759 176L934 173L1122 177" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="subtitle-0" x="1410" y="125.2" font-size="30" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Keep the screens and the read path.</text>
+<text id="subtitle-1" x="1410" y="161.2" font-size="30" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Change when a lift counts as saved.</text>
+<path id="divider" d="M68 201L2092 201" fill="none" stroke="#bac9cf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="s1-badge" cx="95" cy="257" r="27" fill="#dcf5e9" stroke="#07715d" stroke-width="1.7"/>
+<text id="s1-number-0" x="95" y="265" font-size="25" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#07715d" xml:space="preserve">01</text>
+<text id="s1-title-0" x="143" y="267.41" font-size="37" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#172e45" xml:space="preserve">How both versions display a workout</text>
+<path id="key-refresh" d="M1446 257L1517 257" fill="none" stroke="#98550e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12 9"/>
+<path id="key-refresh-head" d="M1501.92 264.85L1517 257L1501.92 249.15" fill="none" stroke="#98550e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="key-refresh-t-0" x="1536" y="263.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#98550e" xml:space="preserve">Optional refresh</text>
+<path id="key-read" d="M1787 257L1857 257" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="key-read-head" d="M1841.92 264.85L1857 257L1841.92 249.15" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="key-read-t-0" x="1877" y="263.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#07715d" xml:space="preserve">Local read</text>
+<rect id="cloud" x="68" y="308" width="284" height="144" rx="21" fill="#fff0ce" stroke="#98550e" stroke-width="2"/>
+<text id="cloud-t-0" x="86" y="349.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#98550e" xml:space="preserve">Supabase</text>
+<text id="cloud-d-0" x="86" y="392.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Fetch the catalog</text>
+<text id="cloud-d-1" x="86" y="420.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">and workout history.</text>
+<rect id="database" x="416" y="308" width="284" height="144" rx="21" fill="#dcf5e9" stroke="#07715d" stroke-width="2"/>
+<text id="database-t-0" x="434" y="349.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Room + DAOs</text>
+<text id="database-d-0" x="434" y="392.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Store sets per user.</text>
+<text id="database-d-1" x="434" y="420.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Search locally.</text>
+<rect id="repo" x="764" y="308" width="284" height="144" rx="21" fill="#ffffff" stroke="#07715d" stroke-width="2"/>
+<text id="repo-t-0" x="782" y="349.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Repositories</text>
+<text id="repo-d-0" x="782" y="392.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Expose saved data</text>
+<text id="repo-d-1" x="782" y="420.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">as Kotlin Flow.</text>
+<rect id="domain" x="1112" y="308" width="284" height="144" rx="21" fill="#ffffff" stroke="#07715d" stroke-width="2"/>
+<text id="domain-t-0" x="1130" y="349.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Use cases</text>
+<text id="domain-d-0" x="1130" y="392.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Calculate 1RM,</text>
+<text id="domain-d-1" x="1130" y="420.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">records and trends.</text>
+<rect id="state" x="1460" y="308" width="284" height="144" rx="21" fill="#ffffff" stroke="#07715d" stroke-width="2"/>
+<text id="state-t-0" x="1478" y="349.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">ViewModels</text>
+<text id="state-d-0" x="1478" y="392.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Map results to</text>
+<text id="state-d-1" x="1478" y="420.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">screen state.</text>
+<rect id="screen" x="1808" y="308" width="284" height="144" rx="21" fill="#dcf5e9" stroke="#07715d" stroke-width="2"/>
+<text id="screen-t-0" x="1826" y="349.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Compose UI</text>
+<text id="screen-d-0" x="1826" y="392.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Display sets, charts</text>
+<text id="screen-d-1" x="1826" y="420.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">and calendar days.</text>
+<path id="read-0" d="M359 380L409 380" fill="none" stroke="#98550e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12 9"/>
+<path id="read-0-head" d="M394.36 387.62L409 380L394.36 372.38" fill="none" stroke="#98550e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-1" d="M707 380L757 380" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-1-head" d="M742.36 387.62L757 380L742.36 372.38" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-2" d="M1055 380L1105 380" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-2-head" d="M1090.36 387.62L1105 380L1090.36 372.38" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-3" d="M1403 380L1453 380" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-3-head" d="M1438.36 387.62L1453 380L1438.36 372.38" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-4" d="M1751 380L1801 380" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="read-4-head" d="M1786.36 387.62L1801 380L1786.36 372.38" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="refresh-dot" cx="78" cy="487" r="6" fill="#07715d" stroke="#07715d" stroke-width="1"/>
+<text id="refresh-msg-0" x="100" y="493.56" font-size="24" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Show cached data immediately. Refresh stale data in the background. If refresh fails, keep the last good result.</text>
+<text id="empty-msg-0" x="2088" y="492.68" font-size="22" font-weight="400" text-anchor="end" font-family="Liberation Sans, Arial, sans-serif" fill="#50667a" xml:space="preserve">Flag history that hasn’t downloaded yet.</text>
+<circle id="s2-badge" cx="95" cy="570" r="27" fill="#e5f0ff" stroke="#205ba7" stroke-width="1.7"/>
+<text id="s2-number-0" x="95" y="578" font-size="25" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#205ba7" xml:space="preserve">02</text>
+<text id="s2-title-0" x="143" y="580.41" font-size="37" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#172e45" xml:space="preserve">What happens when you tap “Finish lift”?</text>
+<rect id="example-tag" x="1498" y="549" width="594" height="40" rx="13.33" fill="#e9eef2" stroke="none" stroke-width="2"/>
+<text id="example-tag-text-0" x="1795" y="576.04" font-size="21" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#172e45" xml:space="preserve">BENCH PRESS     /     80 kg × 5 reps</text>
+<rect id="stage-a-panel" x="68" y="620" width="992" height="623" rx="21" fill="#f3f8ff" stroke="#abc9ef" stroke-width="1.7"/>
+<rect id="a-phase-tag" x="98" y="645" width="206" height="40" rx="13.33" fill="#205ba7" stroke="none" stroke-width="2"/>
+<text id="a-phase-tag-text-0" x="201" y="671.37" font-size="19" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#ffffff" xml:space="preserve">A   BUILD FIRST</text>
+<text id="a-title-0" x="334" y="673.55" font-size="35" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#205ba7" xml:space="preserve">Cache reads, save online</text>
+<rect id="a-1" x="99" y="714" width="930" height="110" rx="21" fill="#ffffff" stroke="#205ba7" stroke-width="2"/>
+<text id="a-1-t-0" x="125" y="754.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#205ba7" xml:space="preserve">Keep a draft in Room</text>
+<text id="a-1-d-0" x="125" y="797.56" font-size="24" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Persist each set with a stable ID. Drafts stay out of records.</text>
+<rect id="a-2" x="99" y="874" width="930" height="110" rx="21" fill="#ffffff" stroke="#205ba7" stroke-width="2"/>
+<text id="a-2-t-0" x="125" y="914.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#205ba7" xml:space="preserve">Send the workout to Supabase</text>
+<text id="a-2-d-0" x="125" y="957.56" font-size="24" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">The repository waits for the server before marking the lift as saved.</text>
+<path id="a-next" d="M564 831L564 867" fill="none" stroke="#205ba7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="a-next-head" d="M558.51 856.46L564 867L569.49 856.46" fill="none" stroke="#205ba7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="a-out0" x="99" y="1061" width="449" height="154" rx="21" fill="#dcf5e9" stroke="#07715d" stroke-width="2"/>
+<text id="a-out0-t-0" x="119" y="1098.11" font-size="27" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Saved online</text>
+<text id="a-out0-d-0" x="119" y="1136.68" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Save confirmed sets and clear</text>
+<text id="a-out0-d-1" x="119" y="1163.08" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">the draft in one transaction.</text>
+<text id="a-out0-d-2" x="119" y="1189.48" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Flow updates the screen.</text>
+<path id="a-split0" d="M147 991L147 1054" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="a-split0-head" d="M139.15 1038.92L147 1054L154.85 1038.92" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="a-branch0-0" x="170" y="1028.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#07715d" xml:space="preserve">Server confirms</text>
+<rect id="a-out1" x="580" y="1061" width="449" height="154" rx="21" fill="#fff0ce" stroke="#98550e" stroke-width="2"/>
+<text id="a-out1-t-0" x="600" y="1098.11" font-size="27" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#98550e" xml:space="preserve">Draft only</text>
+<text id="a-out1-d-0" x="600" y="1136.68" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">The draft survives a restart.</text>
+<text id="a-out1-d-1" x="600" y="1163.08" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Retry manually with the same</text>
+<text id="a-out1-d-2" x="600" y="1189.48" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">set ID when back online.</text>
+<path id="a-split1" d="M628 991L628 1054" fill="none" stroke="#98550e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="a-split1-head" d="M620.15 1038.92L628 1054L635.85 1038.92" fill="none" stroke="#98550e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="a-branch1-0" x="651" y="1028.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#98550e" xml:space="preserve">No connection</text>
+<rect id="stage-b-panel" x="1100" y="620" width="992" height="623" rx="21" fill="#f7f4ff" stroke="#bca7ea" stroke-width="1.7"/>
+<rect id="b-phase-tag" x="1130" y="645" width="206" height="40" rx="13.33" fill="#6841ae" stroke="none" stroke-width="2"/>
+<text id="b-phase-tag-text-0" x="1233" y="671.37" font-size="19" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#ffffff" xml:space="preserve">B   ADD LATER</text>
+<text id="b-title-0" x="1366" y="673.55" font-size="35" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#6841ae" xml:space="preserve">Save locally, then sync</text>
+<rect id="b-1" x="1131" y="714" width="930" height="110" rx="21" fill="#ffffff" stroke="#6841ae" stroke-width="2"/>
+<text id="b-1-t-0" x="1157" y="754.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#6841ae" xml:space="preserve">Commit the lift in Room</text>
+<text id="b-1-d-0" x="1157" y="797.56" font-size="24" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Move the draft into saved sets and queue the upload in one transaction.</text>
+<rect id="b-2" x="1131" y="874" width="930" height="110" rx="21" fill="#ffffff" stroke="#6841ae" stroke-width="2"/>
+<text id="b-2-t-0" x="1157" y="914.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#6841ae" xml:space="preserve">Show “Saved on this device”</text>
+<text id="b-2-d-0" x="1157" y="957.56" font-size="24" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Flow updates Home and Progress. Cloud sync is still pending.</text>
+<path id="b-next" d="M1596 831L1596 867" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="b-next-head" d="M1590.51 856.46L1596 867L1601.49 856.46" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect id="b-out0" x="1131" y="1061" width="449" height="154" rx="21" fill="#dcf5e9" stroke="#07715d" stroke-width="2"/>
+<text id="b-out0-t-0" x="1151" y="1098.11" font-size="27" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Sync in the background</text>
+<text id="b-out0-d-0" x="1151" y="1136.68" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">WorkManager uploads the sets.</text>
+<text id="b-out0-d-1" x="1151" y="1163.08" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Mark them synced after the</text>
+<text id="b-out0-d-2" x="1151" y="1189.48" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">server confirms the write.</text>
+<path id="b-split0" d="M1179 991L1179 1054" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="b-split0-head" d="M1171.15 1038.92L1179 1054L1186.85 1038.92" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-branch0-0" x="1202" y="1028.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#07715d" xml:space="preserve">Network available</text>
+<rect id="b-out1" x="1612" y="1061" width="449" height="154" rx="21" fill="#efe7ff" stroke="#6841ae" stroke-width="2"/>
+<text id="b-out1-t-0" x="1632" y="1098.11" font-size="27" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#6841ae" xml:space="preserve">Saved locally</text>
+<text id="b-out1-d-0" x="1632" y="1136.68" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">The upload stays queued.</text>
+<text id="b-out1-d-1" x="1632" y="1163.08" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">WorkManager retries after</text>
+<text id="b-out1-d-2" x="1632" y="1189.48" font-size="22" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">the device reconnects.</text>
+<path id="b-split1" d="M1660 991L1660 1054" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="b-split1-head" d="M1652.15 1038.92L1660 1054L1667.85 1038.92" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="b-branch1-0" x="1683" y="1028.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#6841ae" xml:space="preserve">No connection</text>
+<circle id="s3-badge" cx="95" cy="1311" r="27" fill="#efe7ff" stroke="#6841ae" stroke-width="1.7"/>
+<text id="s3-number-0" x="95" y="1319" font-size="25" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#6841ae" xml:space="preserve">03</text>
+<text id="s3-title-0" x="143" y="1321.41" font-size="37" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#172e45" xml:space="preserve">How background sync works</text>
+<rect id="sync-version-tag" x="1776" y="1290" width="316" height="40" rx="13.33" fill="#efe7ff" stroke="none" stroke-width="2"/>
+<text id="sync-version-tag-text-0" x="1934" y="1316.7" font-size="20" font-weight="700" text-anchor="middle" font-family="DejaVu Sans Mono, Consolas, monospace" fill="#6841ae" xml:space="preserve">B   OFFLINE-FIRST</text>
+<rect id="queue" x="68" y="1374" width="508" height="181" rx="21" fill="#dcf5e9" stroke="#07715d" stroke-width="2"/>
+<text id="queue-t-0" x="91" y="1416.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Room outbox</text>
+<text id="queue-d-0" x="91" y="1460.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Queue edits in sync_outbox.</text>
+<text id="queue-d-1" x="91" y="1488.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Commit each page of changes with</text>
+<text id="queue-d-2" x="91" y="1515.82" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">its cursor in a single transaction.</text>
+<rect id="worker" x="826" y="1374" width="508" height="181" rx="21" fill="#efe7ff" stroke="#6841ae" stroke-width="2"/>
+<text id="worker-t-0" x="849" y="1416.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#6841ae" xml:space="preserve">WorkManager</text>
+<text id="worker-d-0" x="849" y="1460.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Run one sync job per account.</text>
+<text id="worker-d-1" x="849" y="1488.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Check the session before uploading.</text>
+<text id="worker-d-2" x="849" y="1515.82" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Back off after temporary failures.</text>
+<rect id="server" x="1584" y="1374" width="508" height="181" rx="21" fill="#fff0ce" stroke="#98550e" stroke-width="2"/>
+<text id="server-t-0" x="1607" y="1416.83" font-size="31" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#98550e" xml:space="preserve">Supabase + Postgres</text>
+<text id="server-d-0" x="1607" y="1460.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Enforce row-level security per user.</text>
+<text id="server-d-1" x="1607" y="1488.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Use a unique (user_id, client_id)</text>
+<text id="server-d-2" x="1607" y="1515.82" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">so retries cannot duplicate a set.</text>
+<path id="push1" d="M585 1438L817 1438" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="push1-head" d="M801.92 1445.85L817 1438L801.92 1430.15" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="pull1" d="M817 1522L585 1522" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="pull1-head" d="M600.08 1514.15L585 1522L600.08 1529.85" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="push-t1-0" x="701" y="1416.68" font-size="22" font-weight="400" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" fill="#6841ae" xml:space="preserve">Pending changes</text>
+<text id="pull-t1-0" x="701" y="1500.68" font-size="22" font-weight="400" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" fill="#07715d" xml:space="preserve">Apply changes</text>
+<path id="push2" d="M1343 1438L1575 1438" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="push2-head" d="M1559.92 1445.85L1575 1438L1559.92 1430.15" fill="none" stroke="#6841ae" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="pull2" d="M1575 1522L1343 1522" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path id="pull2-head" d="M1358.08 1514.15L1343 1522L1358.08 1529.85" fill="none" stroke="#07715d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="push-t2-0" x="1459" y="1416.68" font-size="22" font-weight="400" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" fill="#6841ae" xml:space="preserve">Push by UUID</text>
+<text id="pull-t2-0" x="1459.01" y="1500.68" font-size="22" font-weight="400" text-anchor="middle" font-family="Liberation Sans, Arial, sans-serif" fill="#07715d" xml:space="preserve">Pull by cursor</text>
+<path id="end-divider" d="M68 1599L2092 1599" fill="none" stroke="#bac9cf" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text id="foot0-h-0" x="68" y="1656.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#07715d" xml:space="preserve">Keep when migrating</text>
+<text id="foot0-d-0" x="68" y="1701.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Reuse Room tables, DAOs, read flows,</text>
+<text id="foot0-d-1" x="68" y="1729.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">screen state and local calculations.</text>
+<text id="foot1-h-0" x="759" y="1656.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#205ba7" xml:space="preserve">Protect each account</text>
+<text id="foot1-d-0" x="759" y="1701.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Sign in online once. Reopen a verified profile</text>
+<text id="foot1-d-1" x="759" y="1729.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">offline. Hide its data and pause sync on sign-out.</text>
+<text id="foot2-h-0" x="1450" y="1656.97" font-size="29" font-weight="700" text-anchor="start" font-family="Excalifont, Segoe Print, Trebuchet MS, Liberation Sans, sans-serif" fill="#6841ae" xml:space="preserve">Handle conflicts</text>
+<text id="foot2-d-0" x="1450" y="1701.62" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Keep independent sets. Flag version conflicts.</text>
+<text id="foot2-d-1" x="1450" y="1729.22" font-size="23" font-weight="400" text-anchor="start" font-family="Liberation Sans, Arial, sans-serif" fill="#415569" xml:space="preserve">Sync deletion markers so deleted sets stay deleted.</text>
+</svg>

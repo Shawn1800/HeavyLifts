@@ -30,7 +30,7 @@ import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.ProgressHistory
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
-import java.text.NumberFormat
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -44,15 +44,13 @@ internal fun ProgressPersonalRecords(history: ProgressHistory, modifier: Modifie
     val mostRepsSet = history.mostRepsSet ?: return
     val locale = LocalConfiguration.current.locales[0]
     val zone = ZoneId.systemDefault()
-    val weightFormat = remember(locale) {
-        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }
-    }
+    val unit = LocalExerciseWeightUnit.current
     val dateFormat = remember(locale, zone) {
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
             .withDecimalStyle(DecimalStyle.of(locale))
             .withZone(zone)
     }
-    val heaviestWeight = weightFormat.format(heaviestSet.weight)
+    val heaviestWeight = unit.formatWithUnit(heaviestSet.weight, locale)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -71,23 +69,20 @@ internal fun ProgressPersonalRecords(history: ProgressHistory, modifier: Modifie
             weight = heaviestWeight,
             reps = heaviestSet.reps,
             date = dateFormat.format(Instant.ofEpochMilli(heaviestSet.date)),
-            value = stringResource(R.string.progress_weight_kg, heaviestWeight)
+            value = heaviestWeight
         )
         PersonalRecordRow(
             initials = stringResource(R.string.progress_record_volume_initials),
             title = stringResource(R.string.progress_record_volume),
-            weight = weightFormat.format(bestVolumeSet.weight),
+            weight = unit.formatWithUnit(bestVolumeSet.weight, locale),
             reps = bestVolumeSet.reps,
             date = dateFormat.format(Instant.ofEpochMilli(bestVolumeSet.date)),
-            value = stringResource(
-                R.string.progress_weight_kg,
-                weightFormat.format(bestSetVolume)
-            )
+            value = unit.formatWithUnit(bestSetVolume, locale)
         )
         PersonalRecordRow(
             initials = stringResource(R.string.progress_record_reps_initials),
             title = stringResource(R.string.progress_record_max_reps),
-            weight = weightFormat.format(mostRepsSet.weight),
+            weight = unit.formatWithUnit(mostRepsSet.weight, locale),
             reps = mostRepsSet.reps,
             date = dateFormat.format(Instant.ofEpochMilli(mostRepsSet.date)),
             value = pluralStringResource(
@@ -169,7 +164,7 @@ private fun PersonalRecordRow(
                 Text(
                     text = stringResource(
                         R.string.progress_record_detail,
-                        stringResource(R.string.progress_weight_kg, weight),
+                        weight,
                         pluralStringResource(R.plurals.progress_record_reps, reps, reps),
                         date
                     ),

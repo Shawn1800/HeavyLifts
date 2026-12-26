@@ -1,9 +1,23 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.log_workout
 
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
+
 sealed interface LogWorkoutEvent {
-    // weight/reps carried in the event — no per-keystroke VM updates needed
-    data class OnAddingSets(val exerciseId: Long, val weight: String, val reps: String) : LogWorkoutEvent
-    data class SaveWorkout(val currentWeight: String? = null, val currentReps: String? = null) : LogWorkoutEvent
+    data class OnAddingSets(
+        val exerciseId: Long,
+        val weight: String,
+        val reps: String,
+        val unit: ExerciseWeightUnit = ExerciseWeightUnit.KG,
+        val originalWeightKg: Float? = null,
+    ) : LogWorkoutEvent
+
+    data class SaveWorkout(
+        val currentWeight: String? = null,
+        val currentReps: String? = null,
+        val unit: ExerciseWeightUnit = ExerciseWeightUnit.KG,
+        val originalWeightKg: Float? = null,
+    ) : LogWorkoutEvent
+
     data class DeleteSet(val id: Long) : LogWorkoutEvent
     data class SetExerciseById(val exerciseId: Long, val dateMillis: Long) : LogWorkoutEvent
     data object RetryProgress : LogWorkoutEvent

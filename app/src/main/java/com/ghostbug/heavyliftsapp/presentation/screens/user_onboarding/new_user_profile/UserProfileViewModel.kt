@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.ghostbug.heavyliftsapp.domain.model.Gender
 import com.ghostbug.heavyliftsapp.domain.model.UserProfileEntity
 import com.ghostbug.heavyliftsapp.domain.repository.UserProfileRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,42 +23,13 @@ class UserProfileViewModel(
     val repository: UserProfileRepository
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(UserProfileState())
+    private val _state = MutableStateFlow(UserProfileState(profilePic = repository.getGoogleProfilePic()))
     val state: StateFlow<UserProfileState> = _state.asStateFlow()
 
     private val _uiEvent = MutableSharedFlow<UserProfileUiEvent>()
     val uiEvent: SharedFlow<UserProfileUiEvent> = _uiEvent.asSharedFlow()
 
     private var checkNameJob: Job? = null
-
-    init {
-        reload()
-    }
-
-    fun reload() {
-        viewModelScope.launch {
-            val googlePic = repository.getGoogleProfilePic()
-            val existingProfile = repository.getOwnProfile()
-
-            _state.update {
-                UserProfileState(
-                    profilePic = googlePic,
-                    userName = existingProfile?.userName ?: "",
-                    isUserNameAvailable = !existingProfile?.userName.isNullOrBlank(),
-                    age = existingProfile?.age,
-                    height = existingProfile?.height,
-                    userWeight = existingProfile?.userWeight,
-                    gender = existingProfile?.gender,
-                    city = existingProfile?.city,
-                    country = existingProfile?.country,
-                    heightUnit = it.heightUnit,
-                    weightUnit = it.weightUnit,
-                    heightInputText = formatHeightInput(existingProfile?.height, it.heightUnit),
-                    weightInputText = formatWeightInput(existingProfile?.userWeight, it.weightUnit)
-                )
-            }
-        }
-    }
 
     fun onEvent(event: UserProfileEvent) {
         when (event) {
@@ -286,6 +258,8 @@ class UserProfileViewModel(
 
                 _state.update { it.copy(isLoading = false) }
                 _uiEvent.emit(UserProfileUiEvent.NavToHome)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false) }
                 sendSnackbar("Failed to save profile: ${e.localizedMessage ?: "Unknown error"}")

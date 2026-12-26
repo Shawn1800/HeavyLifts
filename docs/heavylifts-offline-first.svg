@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1780" viewBox="0 0 2400 1780" role="img" aria-labelledby="title desc" font-family="Liberation Sans, Arial, sans-serif">
+<title id="title">HeavyLifts — Proposed offline-first architecture</title>
+<desc id="desc">User actions travel down the Android application stack. A Room transaction stores saved sets and pending operations together. Kotlin Flow updates the screens. A per-account WorkManager job uploads pending changes to Supabase and pulls remote changes back into Room. The lower strip traces a lift from draft to cloud acknowledgement.</desc>
+<rect x="0" y="0" width="2400" height="1780" rx="0" fill="#F7F7F2" stroke="none" stroke-width="2"/>
+<g id="masthead">
+<rect x="84" y="52" width="65" height="65" rx="16" fill="#132943" stroke="none" stroke-width="2"/>
+<g transform="translate(91.5 59.5) scale(1.04)">
+<path d="M4 24H44 M4 19V29 M44 19V29 M10 14V34 M16 10V38 M32 10V38 M38 14V34" fill="none" stroke="#8FF2C6" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="168" y="98" font-size="39" font-weight="700" fill="#132943">HeavyLifts</text>
+<text x="1853" y="94" font-size="21" font-weight="700" fill="#31516D" letter-spacing="2">ANDROID   /   PROPOSED DESIGN</text>
+<text x="81" y="202" font-size="82" font-weight="700" fill="#132943" letter-spacing="-2.3">Offline-first architecture</text>
+<text x="1260" y="158" font-size="31" font-weight="700" fill="#132943">A lift is saved as soon as Room commits it.</text>
+<text x="1260" y="201" font-size="29" font-weight="400" fill="#42566B">Cloud sync runs separately when connectivity returns.</text>
+<path d="M84 246L2316 246" fill="none" stroke="#B9C7CC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g id="section-headings">
+<rect x="84" y="276" width="61" height="44" rx="10" fill="#E9EFF4" stroke="none" stroke-width="2"/>
+<text x="114.5" y="307" font-size="24" font-weight="700" fill="#31516D" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">01</text>
+<text x="162" y="309" font-size="34" font-weight="700" fill="#31516D">Android app</text>
+<rect x="878" y="276" width="61" height="44" rx="10" fill="#E4F5ED" stroke="none" stroke-width="2"/>
+<text x="908.5" y="307" font-size="24" font-weight="700" fill="#056857" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">02</text>
+<text x="956" y="309" font-size="34" font-weight="700" fill="#056857">Local storage</text>
+<rect x="1672" y="276" width="61" height="44" rx="10" fill="#F2EDFF" stroke="none" stroke-width="2"/>
+<text x="1702.5" y="307" font-size="24" font-weight="700" fill="#633EB1" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">03</text>
+<text x="1750" y="309" font-size="34" font-weight="700" fill="#633EB1">Background sync</text>
+</g>
+<g id="android-app">
+<rect x="84" y="350" width="644" height="159" rx="20" fill="#FFFFFF" stroke="#CCD7DB" stroke-width="2"/>
+<g transform="translate(114 374) scale(0.9)">
+<path d="M16 4H32Q36 4 36 8V40Q36 44 32 44H16Q12 44 12 40V8Q12 4 16 4Z M20 10H28 M21 38H27 M17 27L21 23L25 26L31 19" fill="none" stroke="#132943" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="176" y="408" font-size="36" font-weight="700" fill="#132943">Jetpack Compose</text>
+<text x="116" y="449" font-size="25" font-weight="400" fill="#42566B">Log lift  ·  Home  ·  Progress  ·  Profile</text>
+<text x="116" y="482" font-size="25" font-weight="400" fill="#42566B">Show saved sets and pending changes.</text>
+<rect x="84" y="593" width="644" height="159" rx="20" fill="#FFFFFF" stroke="#CCD7DB" stroke-width="2"/>
+<g transform="translate(114 617) scale(0.9)">
+<path d="M5 11H43 M5 24H43 M5 37H43 M14 5V17 M33 18V30 M22 31V43" fill="none" stroke="#132943" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="176" y="651" font-size="36" font-weight="700" fill="#132943">ViewModels</text>
+<text x="116" y="692" font-size="25" font-weight="400" fill="#42566B">Restore the verified account and its profile.</text>
+<text x="116" y="725" font-size="25" font-weight="400" fill="#42566B">Expose screen state through StateFlow.</text>
+<rect x="84" y="836" width="644" height="159" rx="20" fill="#FFFFFF" stroke="#CCD7DB" stroke-width="2"/>
+<g transform="translate(114 860) scale(0.9)">
+<path d="M6 6V41H43 M13 30L23 20L30 25L42 10 M32 10H42V20" fill="none" stroke="#132943" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="176" y="894" font-size="36" font-weight="700" fill="#132943">Domain use cases</text>
+<text x="116" y="935" font-size="25" font-weight="400" fill="#42566B">Validate reps and normalize weight to kg.</text>
+<text x="116" y="968" font-size="25" font-weight="400" fill="#42566B">Derive 1RM, personal records and charts.</text>
+<rect x="84" y="1079" width="644" height="159" rx="20" fill="#FFFFFF" stroke="#CCD7DB" stroke-width="2"/>
+<g transform="translate(114 1103) scale(0.9)">
+<path d="M6 13L24 4L42 13L24 22Z M6 23L24 32L42 23 M6 33L24 42L42 33" fill="none" stroke="#132943" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="176" y="1137" font-size="36" font-weight="700" fill="#132943">Repositories</text>
+<text x="116" y="1178" font-size="25" font-weight="400" fill="#42566B">Read local data through Room DAOs.</text>
+<text x="116" y="1211" font-size="25" font-weight="400" fill="#42566B">Write changes for the active account.</text>
+<path d="M215 512L215 576" fill="none" stroke="#31516D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M215 590L208 576L222 576Z" fill="#31516D" stroke="#31516D" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="237" y="560" font-size="23" font-weight="700" fill="#31516D">Events</text>
+<path d="M605 590L605 526" fill="none" stroke="#056857" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M605 512L612 526L598 526Z" fill="#056857" stroke="#056857" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="583" y="560" font-size="23" font-weight="700" fill="#056857" text-anchor="end">UI state</text>
+<path d="M215 755L215 819" fill="none" stroke="#31516D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M215 833L208 819L222 819Z" fill="#31516D" stroke="#31516D" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="237" y="803" font-size="23" font-weight="700" fill="#31516D">Commands</text>
+<path d="M605 833L605 769" fill="none" stroke="#056857" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M605 755L612 769L598 769Z" fill="#056857" stroke="#056857" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="583" y="803" font-size="23" font-weight="700" fill="#056857" text-anchor="end">Results</text>
+<path d="M215 998L215 1062" fill="none" stroke="#31516D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M215 1076L208 1062L222 1062Z" fill="#31516D" stroke="#31516D" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="237" y="1046" font-size="23" font-weight="700" fill="#31516D">Save or delete</text>
+<path d="M605 1076L605 1012" fill="none" stroke="#056857" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M605 998L612 1012L598 1012Z" fill="#056857" stroke="#056857" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="583" y="1046" font-size="23" font-weight="700" fill="#056857" text-anchor="end">Flow</text>
+</g>
+<g id="room-database">
+<rect x="878" y="350" width="644" height="888" rx="22" fill="#FFFFFF" stroke="#9ACFBD" stroke-width="2"/>
+<path d="M900 351H1500Q1521 351 1521 372V495H879V372Q879 351 900 351Z" fill="#056857" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(908 382) scale(0.9)">
+<path d="M6 11A18 7 0 1 0 42 11A18 7 0 1 0 6 11 M6 11V37A18 7 0 0 0 42 37V11 M6 24A18 7 0 0 0 42 24" fill="none" stroke="#FFFFFF" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="970" y="416" font-size="36" font-weight="700" fill="#FFFFFF">Room database</text>
+<text x="910" y="464" font-size="27" font-weight="400" fill="#FFFFFF">The source of truth for workout screens</text>
+<text x="910" y="534" font-size="27" font-weight="700" fill="#056857" font-family="DejaVu Sans Mono, monospace">exercises</text>
+<text x="910" y="568" font-size="24" font-weight="400" fill="#42566B">Versioned catalog with stable server IDs</text>
+<path d="M910 592L1490 592" fill="none" stroke="#D6E6DE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="910" y="631" font-size="27" font-weight="700" fill="#056857" font-family="DejaVu Sans Mono, monospace">workout_drafts</text>
+<text x="910" y="665" font-size="24" font-weight="400" fill="#42566B">Unfinished sets that survive app restarts</text>
+<path d="M910 689L1490 689" fill="none" stroke="#D6E6DE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="910" y="728" font-size="27" font-weight="700" fill="#056857" font-family="DejaVu Sans Mono, monospace">workout_entries</text>
+<text x="910" y="762" font-size="24" font-weight="400" fill="#42566B">UUID, server ID, kg, reps, day and version</text>
+<path d="M910 786L1490 786" fill="none" stroke="#D6E6DE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="910" y="825" font-size="27" font-weight="700" fill="#056857" font-family="DejaVu Sans Mono, monospace">user_profiles</text>
+<text x="910" y="859" font-size="24" font-weight="400" fill="#42566B">Verified onboarding state for each account</text>
+<path d="M910 883L1490 883" fill="none" stroke="#D6E6DE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="910" y="922" font-size="27" font-weight="700" fill="#056857" font-family="DejaVu Sans Mono, monospace">sync_outbox</text>
+<text x="910" y="956" font-size="24" font-weight="400" fill="#42566B">Pending creates, changes and deletions</text>
+<path d="M910 980L1490 980" fill="none" stroke="#D6E6DE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="910" y="1019" font-size="27" font-weight="700" fill="#056857" font-family="DejaVu Sans Mono, monospace">sync_metadata</text>
+<text x="910" y="1053" font-size="24" font-weight="400" fill="#42566B">Last successful sync and per-account cursor</text>
+<path d="M879 1077H1521V1216Q1521 1237 1500 1237H900Q879 1237 879 1216Z" fill="#E4F5ED" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(906 1097) scale(0.7)">
+<path d="M7 25L19 37L42 11" fill="none" stroke="#056857" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="955" y="1126" font-size="29" font-weight="700" fill="#056857">One transaction per save</text>
+<text x="910" y="1171" font-size="25" font-weight="400" fill="#132943">Commit the sets and outbox rows together.</text>
+<text x="910" y="1206" font-size="25" font-weight="400" fill="#132943">On pull, apply each page with its cursor.</text>
+</g>
+<g id="local-data-flow">
+<text x="803" y="1119" font-size="23" font-weight="700" fill="#31516D" text-anchor="middle">Write</text>
+<path d="M730 1136L861 1136" fill="none" stroke="#31516D" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M875 1136L861 1143L861 1129Z" fill="#31516D" stroke="#31516D" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="803" y="1185" font-size="23" font-weight="700" fill="#056857" text-anchor="middle">Flow</text>
+<path d="M875 1202L744 1202" fill="none" stroke="#056857" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M730 1202L744 1195L744 1209Z" fill="#056857" stroke="#056857" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g id="sync-worker">
+<rect x="1672" y="350" width="644" height="446" rx="22" fill="#F2EDFF" stroke="#C6B5EC" stroke-width="2"/>
+<g transform="translate(1702 382) scale(0.9)">
+<path d="M6 21A18 18 0 0 1 38 13L42 19 M42 8V19H31 M42 27A18 18 0 0 1 10 35L6 29 M6 40V29H17" fill="none" stroke="#633EB1" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1764" y="416" font-size="36" font-weight="700" fill="#633EB1">WorkManager</text>
+<text x="1704" y="462" font-size="25" font-weight="400" fill="#132943">Run one network-constrained job per account.</text>
+<path d="M1704 491L2284 491" fill="none" stroke="#D8C9F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<circle cx="1724" cy="530" r="19" fill="#633EB1"/>
+<text x="1724" y="538" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="1763" y="539" font-size="27" font-weight="700" fill="#132943">Check identity</text>
+<text x="1763" y="573" font-size="24" font-weight="400" fill="#42566B">Pause uploads if the session is invalid.</text>
+<circle cx="1724" cy="623" r="19" fill="#633EB1"/>
+<text x="1724" y="631" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="1763" y="632" font-size="27" font-weight="700" fill="#132943">Push pending changes</text>
+<text x="1763" y="666" font-size="24" font-weight="400" fill="#42566B">Retry timeouts with exponential backoff.</text>
+<circle cx="1724" cy="716" r="19" fill="#633EB1"/>
+<text x="1724" y="724" font-size="22" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="1763" y="725" font-size="27" font-weight="700" fill="#132943">Pull remote changes</text>
+<text x="1763" y="759" font-size="24" font-weight="400" fill="#42566B">Merge by version and protect pending edits.</text>
+</g>
+<g id="worker-to-room">
+<text x="1597" y="515" font-size="23" font-weight="700" fill="#633EB1" text-anchor="middle">Outbox</text>
+<path d="M1525 532L1655 532" fill="none" stroke="#633EB1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1669 532L1655 539L1655 525Z" fill="#633EB1" stroke="#633EB1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1597" y="690" font-size="23" font-weight="700" fill="#056857" text-anchor="middle">Changes</text>
+<path d="M1669 707L1539 707" fill="none" stroke="#056857" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1525 707L1539 700L1539 714Z" fill="#056857" stroke="#056857" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<g id="network-transport">
+<path d="M1731 799L1731 899" fill="none" stroke="#633EB1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1731 913L1724 899L1738 899Z" fill="#633EB1" stroke="#633EB1" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1754" y="865" font-size="24" font-weight="700" fill="#633EB1">Push</text>
+<path d="M2257 913L2257 813" fill="none" stroke="#88500C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M2257 799L2264 813L2250 813Z" fill="#88500C" stroke="#88500C" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="2234" y="865" font-size="24" font-weight="700" fill="#88500C" text-anchor="end">Pull</text>
+<rect x="1884" y="831" width="220" height="51" rx="25" fill="#FFFFFF" stroke="#CAD3D8" stroke-width="2"/>
+<text x="1994" y="865" font-size="24" font-weight="700" fill="#132943" text-anchor="middle" font-family="DejaVu Sans Mono, monospace">PostgREST</text>
+</g>
+<g id="supabase">
+<rect x="1672" y="916" width="644" height="322" rx="22" fill="#FFF1D2" stroke="#E2C78A" stroke-width="2"/>
+<g transform="translate(1702 948) scale(0.9)">
+<path d="M12 38A10 10 0 0 1 10 18A14 14 0 0 1 37 19A10 10 0 0 1 36 38Z M18 26L23 31L31 22" fill="none" stroke="#88500C" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="1764" y="982" font-size="36" font-weight="700" fill="#88500C">Supabase</text>
+<text x="1704" y="1027" font-size="25" font-weight="400" fill="#132943">Auth verifies the user. PostgreSQL enforces</text>
+<text x="1704" y="1061" font-size="25" font-weight="400" fill="#132943">ownership with row-level security (RLS).</text>
+<path d="M1704 1085L2284 1085" fill="none" stroke="#E5CB8C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1704" y="1126" font-size="24" font-weight="700" fill="#88500C">Unique key</text>
+<text x="1856" y="1126" font-size="24" font-weight="700" fill="#132943" font-family="DejaVu Sans Mono, monospace">(user_id, client_id)</text>
+<text x="1704" y="1171" font-size="25" font-weight="400" fill="#132943">Retries reuse the same UUID. Server versions</text>
+<text x="1704" y="1205" font-size="25" font-weight="400" fill="#132943">and deletion markers prevent stale restores.</text>
+</g>
+<g id="example">
+<rect x="84" y="1290" width="2232" height="281" rx="26" fill="#132943" stroke="none" stroke-width="2"/>
+<text x="125" y="1347" font-size="21" font-weight="700" fill="#96E5C4" letter-spacing="2">WORKED EXAMPLE</text>
+<text x="408" y="1349" font-size="34" font-weight="700" fill="#FFFFFF">Finishing a lift in airplane mode</text>
+<path d="M125 1376L2275 1376" fill="none" stroke="#456078" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+<text x="125" y="1434" font-size="25" font-weight="700" fill="#96E5C4" font-family="DejaVu Sans Mono, monospace">01</text>
+<text x="177" y="1434" font-size="29" font-weight="700" fill="#FFFFFF">Add a set</text>
+<text x="125" y="1485" font-size="25" font-weight="400" fill="#DBE6F1">Room keeps the draft even</text>
+<text x="125" y="1521" font-size="25" font-weight="400" fill="#DBE6F1">if Android stops the app.</text>
+<path d="M578 1424L620 1424" fill="none" stroke="#96E5C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M634 1424L620 1431L620 1417Z" fill="#96E5C4" stroke="#96E5C4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="673" y="1434" font-size="25" font-weight="700" fill="#96E5C4" font-family="DejaVu Sans Mono, monospace">02</text>
+<text x="725" y="1434" font-size="29" font-weight="700" fill="#FFFFFF">Tap “Finish lift”</text>
+<text x="673" y="1485" font-size="25" font-weight="400" fill="#DBE6F1">Save the sets and queue the</text>
+<text x="673" y="1521" font-size="25" font-weight="400" fill="#DBE6F1">upload in one transaction.</text>
+<path d="M1126 1424L1168 1424" fill="none" stroke="#96E5C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1182 1424L1168 1431L1168 1417Z" fill="#96E5C4" stroke="#96E5C4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1221" y="1434" font-size="25" font-weight="700" fill="#96E5C4" font-family="DejaVu Sans Mono, monospace">03</text>
+<text x="1273" y="1434" font-size="29" font-weight="700" fill="#FFFFFF">See results immediately</text>
+<text x="1221" y="1485" font-size="25" font-weight="400" fill="#DBE6F1">Flow refreshes the calendar,</text>
+<text x="1221" y="1521" font-size="25" font-weight="400" fill="#DBE6F1">history and personal records.</text>
+<path d="M1674 1424L1716 1424" fill="none" stroke="#96E5C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M1730 1424L1716 1431L1716 1417Z" fill="#96E5C4" stroke="#96E5C4" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1769" y="1434" font-size="25" font-weight="700" fill="#96E5C4" font-family="DejaVu Sans Mono, monospace">04</text>
+<text x="1821" y="1434" font-size="29" font-weight="700" fill="#FFFFFF">Reconnect</text>
+<text x="1769" y="1485" font-size="25" font-weight="400" fill="#DBE6F1">The worker syncs changes and</text>
+<text x="1769" y="1521" font-size="25" font-weight="400" fill="#DBE6F1">marks confirmed rows as synced.</text>
+</g>
+<g id="operational-rules">
+<text x="84" y="1643" font-size="21" font-weight="700" fill="#31516D" letter-spacing="2">ACCOUNT ISOLATION</text>
+<text x="84" y="1690" font-size="25" font-weight="400" fill="#132943">Scope data, jobs and cursors to the owner.</text>
+<text x="84" y="1726" font-size="25" font-weight="400" fill="#132943">Sign-out must hide the previous account.</text>
+<text x="878" y="1643" font-size="21" font-weight="700" fill="#31516D" letter-spacing="2">CONFLICTS</text>
+<text x="878" y="1690" font-size="25" font-weight="400" fill="#132943">Keep independent sets. Reject stale edits</text>
+<text x="878" y="1726" font-size="25" font-weight="400" fill="#132943">to deleted sets and flag version conflicts.</text>
+<text x="1672" y="1643" font-size="21" font-weight="700" fill="#31516D" letter-spacing="2">RECOVERY</text>
+<text x="1672" y="1690" font-size="25" font-weight="400" fill="#132943">Resume from the last committed page.</text>
+<text x="1672" y="1726" font-size="25" font-weight="400" fill="#132943">Surface blocked uploads for correction.</text>
+</g>
+</svg>

@@ -1,10 +1,15 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.log_workout
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.domain.model.OneRepMaxEntity
@@ -16,6 +21,8 @@ import com.ghostbug.heavyliftsapp.domain.repository.WorkoutRepository
 import com.ghostbug.heavyliftsapp.domain.usecase.OneRepMaxUseCase
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.ProgressLoadState
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +51,122 @@ import kotlin.time.Instant
 class LogWorkoutScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
+
+    @Test
+    fun steppersStopAtTheInclusiveWeightAndRepLimits() {
+        val exercise = ExerciseEntity(id = 1L, exerciseName = "Squat", category = "Legs")
+        val viewModel = createViewModel(exercise, InMemoryWorkoutRepository())
+        val date = System.currentTimeMillis()
+        composeRule.setContent {
+            Demo103Theme {
+                LogWorkoutScreen(exercise.id, date, viewModel, onBack = {})
+            }
+        }
+
+        fun addAtLimit(weight: String, reps: String, direction: String) {
+            composeRule.onNodeWithContentDescription("Weight in kilograms").performTextReplacement(weight)
+            val repsField = composeRule.onNodeWithContentDescription("Reps")
+            repsField.performTextReplacement(reps)
+            repsField.performImeAction()
+            composeRule.onNodeWithContentDescription("$direction kg").performScrollTo().performClick()
+            composeRule.onNodeWithContentDescription("$direction reps").performScrollTo().performClick()
+            composeRule.onNodeWithText("Add set").performScrollTo().performClick()
+        }
+
+        addAtLimit("0.5", "1", "Decrease")
+        addAtLimit("1000", "1000", "Increase")
+        composeRule.runOnIdle {
+            assertEquals(
+                listOf(0.5f to 1, 1000f to 1000),
+                viewModel.state.value.sets.map { it.weight to it.reps },
+            )
+        }
+    }
+
+    @Test
+    fun switchingUnitsPreservesTheOriginalLoadAndConvertsNewSetsToKilograms() {
+        val exercise = ExerciseEntity(id = 1L, exerciseName = "Squat", category = "Legs")
+        val date = System.currentTimeMillis()
+        val repository = InMemoryWorkoutRepository().apply {
+            rejectInsert = false
+            savedSets += WorkoutEntryEntity(
+                id = 1L, exerciseId = exercise.id, weight = 100f, reps = 5,
+                sets = 1, date = date, userId = "",
+            )
+        }
+        val viewModel = createViewModel(exercise, repository)
+        val unit = mutableStateOf(ExerciseWeightUnit.KG)
+        val finished = AtomicBoolean(false)
+        composeRule.setContent {
+            Demo103Theme {
+                CompositionLocalProvider(LocalExerciseWeightUnit provides unit.value) {
+                    LogWorkoutScreen(exercise.id, date, viewModel) { finished.set(true) }
+                }
+            }
+        }
+        val kg = composeRule.onNodeWithContentDescription("Weight in kilograms")
+        val lbs = composeRule.onNodeWithContentDescription("Weight in pounds")
+        kg.assertTextEquals("100.0")
+        composeRule.runOnIdle { unit.value = ExerciseWeightUnit.LBS }
+        lbs.assertTextEquals("220.46")
+        composeRule.onNodeWithContentDescription("Increase lbs").performScrollTo().performClick()
+        lbs.assertTextEquals("221.46")
+        composeRule.onNodeWithContentDescription("Decrease lbs").performScrollTo().performClick()
+        lbs.assertTextEquals("220.46")
+        composeRule.onNodeWithContentDescription("Increase reps").performScrollTo().performClick()
+        composeRule.onNodeWithText("Add set").performScrollTo().performClick()
+        composeRule.runOnIdle {
+            assertEquals(100f, viewModel.state.value.sets.last().weight, 0f)
+            assertEquals(6, viewModel.state.value.sets.last().reps)
+        }
+
+        lbs.performTextReplacement("224")
+        composeRule.onNodeWithContentDescription("Increase lbs").performScrollTo().performClick()
+        lbs.assertTextEquals("225")
+        composeRule.runOnIdle { unit.value = ExerciseWeightUnit.KG }
+        kg.assertTextEquals("102.06")
+        composeRule.runOnIdle { unit.value = ExerciseWeightUnit.LBS }
+        lbs.assertTextEquals("225")
+        composeRule.onNodeWithText("Finish lift").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) { finished.get() }
+        composeRule.runOnIdle {
+            assertEquals(3, repository.savedSets.size)
+            assertEquals(100f, repository.savedSets[1].weight, 0f)
+            assertEquals(102.05828f, repository.savedSets.last().weight, 0.00001f)
+        }
+    }
+
+    @Test
+    fun poundsAreValidatedForAddingAndFinishingWithoutChangingStoredUnits() = runBlocking {
+        withContext(Dispatchers.Main) {
+            val exercise = ExerciseEntity(id = 1L, exerciseName = "Squat", category = "Legs")
+            val repository = InMemoryWorkoutRepository().apply { rejectInsert = false }
+            val viewModel = createViewModel(exercise, repository)
+            val lbs = ExerciseWeightUnit.LBS
+            val events = Channel<LogWorkoutUiEvent>(Channel.UNLIMITED)
+            val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+                viewModel.uiEvent.collect { events.send(it) }
+            }
+            try {
+                viewModel.onEvent(LogWorkoutEvent.SetExerciseById(exercise.id, System.currentTimeMillis()))
+                viewModel.onEvent(LogWorkoutEvent.OnAddingSets(exercise.id, "1.09", "5", lbs))
+                viewModel.onEvent(LogWorkoutEvent.SaveWorkout("2204.63", "5", lbs))
+                repeat(2) {
+                    val error = withTimeout(5.seconds) { events.receive() } as LogWorkoutUiEvent.SendSnackbar
+                    assertTrue(error.message.contains("lbs"))
+                }
+                assertTrue(viewModel.state.value.sets.isEmpty())
+                assertTrue(repository.savedSets.isEmpty())
+                viewModel.onEvent(LogWorkoutEvent.OnAddingSets(exercise.id, "135,5", "10", lbs))
+                viewModel.onEvent(LogWorkoutEvent.SaveWorkout("2204.62", "1", lbs))
+                assertEquals(LogWorkoutUiEvent.NavBackToHome, withTimeout(5.seconds) { events.receive() })
+                assertEquals(61.461765f, repository.savedSets.first().weight, 0.00001f)
+                assertEquals(1000f, repository.savedSets.last().weight, 0f)
+            } finally {
+                collector.cancel()
+            }
+        }
+    }
 
     @Test
     fun finishingAfterDeletingTheLastSetKeepsTheWorkoutEmpty() {
@@ -149,7 +272,11 @@ class LogWorkoutScreenTest {
                     "" to "",
                     "82.25" to "",
                     "-82.25" to "5",
+                    "0.49" to "5",
+                    "1000.01" to "5",
+                    "1000.00001" to "5",
                     "82.25" to "0",
+                    "82.25" to "1001",
                     "Infinity" to "5",
                     "82.25" to "5.5"
                 )
@@ -231,11 +358,7 @@ class LogWorkoutScreenTest {
     private class StubExerciseRepository(private val exercise: ExerciseEntity) : ExerciseRepository {
         override suspend fun getExerciseById(id: Long) = exercise.takeIf { it.id == id }
         override suspend fun insertExercises(exercises: List<ExerciseEntity>) = Unit
-        override suspend fun getAllExercises() = listOf(exercise)
-        override suspend fun searchExercises(query: String): List<ExerciseEntity> = emptyList()
-        override suspend fun getExerciseByCategory(category: String): List<ExerciseEntity> = emptyList()
-        override suspend fun searchExerciseByCategory(query: String, category: String): List<ExerciseEntity> =
-            emptyList()
+        override fun observeExercises() = kotlinx.coroutines.flow.flowOf(listOf(exercise))
     }
 
     private class StubOneRepMaxRepository : OneRepMaxRepository {

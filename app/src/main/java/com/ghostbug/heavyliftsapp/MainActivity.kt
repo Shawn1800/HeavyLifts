@@ -12,6 +12,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,14 +20,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.ViewModelProvider
 import com.ghostbug.heavyliftsapp.di.AUTH_CALLBACK_HOST
 import com.ghostbug.heavyliftsapp.di.AUTH_CALLBACK_SCHEME
 import com.ghostbug.heavyliftsapp.di.HeavyLifts
 import com.ghostbug.heavyliftsapp.presentation.navigation.MainNavigation
+import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModel
+import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
-import com.ghostbug.heavyliftsapp.presentation.ui.theme.LightPalette
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsPalette
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightPreferences
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
+import io.github.jan.supabase.auth.auth
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,6 +42,7 @@ class MainActivity : ComponentActivity() {
         var initialScreenReady = false
         splashScreen.setKeepOnScreenCondition { !initialScreenReady }
 
+        val exerciseWeights = ExerciseWeightPreferences(getSharedPreferences("exercise", MODE_PRIVATE))
         val preferences = getSharedPreferences("appearance", MODE_PRIVATE)
         val savedAppearance = preferences.getString("mode", null)
         val initialAppearance = AppAppearance.entries.firstOrNull { it.name == savedAppearance }
@@ -45,37 +53,46 @@ class MainActivity : ComponentActivity() {
             }
         val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_YES
-        var appliedDarkMode = initialAppearance.isDark(systemDark)
-        applyAppearance(appliedDarkMode)
+        var appliedPalette = initialAppearance.palette(systemDark)
+        applyAppearance(appliedPalette)
+        // Establish the session at launch before a fresh OAuth callback can sign in.
+        val container = (application as HeavyLifts).appContainer
+        val rootViewModel = ViewModelProvider(
+            this,
+            RootViewModelFactory(container.supabase.auth, container.userProfileRepository, container.authRepository),
+        )[RootViewModel::class.java]
         if (savedInstanceState == null) handleAuthLink(intent)
 
         setContent {
             var appearance by remember { mutableStateOf(initialAppearance) }
-            val darkMode = appearance.isDark(isSystemInDarkTheme())
+            val palette = appearance.palette(isSystemInDarkTheme())
             SideEffect {
-                if (darkMode != appliedDarkMode) {
-                    applyAppearance(darkMode)
-                    appliedDarkMode = darkMode
+                if (palette !== appliedPalette) {
+                    applyAppearance(palette)
+                    appliedPalette = palette
                 }
             }
 
-            Demo103Theme(darkMode = darkMode) {
-                MainNavigation(
-                    onInitialScreenReady = { initialScreenReady = true },
-                    appearance = appearance,
-                    onAppearanceChange = { selected ->
-                        appearance = selected
-                        preferences.edit().putString("mode", selected.name).apply()
-                    },
-                )
+            Demo103Theme(palette = palette) {
+                CompositionLocalProvider(LocalExerciseWeightUnit provides exerciseWeights.unit) {
+                    MainNavigation(
+                        rootViewModel = rootViewModel,
+                        onInitialScreenReady = { initialScreenReady = true },
+                        appearance = appearance,
+                        onAppearanceChange = { selected ->
+                            appearance = selected
+                            preferences.edit().putString("mode", selected.name).apply()
+                        },
+                        onExerciseWeightUnitChange = exerciseWeights::select,
+                    )
+                }
             }
         }
     }
 
-    private fun applyAppearance(darkMode: Boolean) {
-        val palette = if (darkMode) DarkPalette else LightPalette
+    private fun applyAppearance(palette: HeavyLiftsPalette) {
         window.setBackgroundDrawable(ColorDrawable(palette.Bg.toArgb()))
-        val bars = if (darkMode) {
+        val bars = if (palette.isDark) {
             SystemBarStyle.dark(Color.TRANSPARENT)
         } else {
             SystemBarStyle.light(Color.TRANSPARENT, DarkPalette.Bg.toArgb())

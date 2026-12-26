@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -31,8 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.jan.supabase.auth.auth
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.ghostbug.heavyLifts.R
@@ -54,7 +55,6 @@ import com.ghostbug.heavyliftsapp.presentation.screens.progress.ProgressViewMode
 import com.ghostbug.heavyliftsapp.presentation.screens.progress.progressViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.screens.root.AuthGate
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModel
-import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.screens.settings.AboutScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.settings.AppearanceScreen
 import com.ghostbug.heavyliftsapp.presentation.screens.settings.SettingsScreen
@@ -68,20 +68,21 @@ import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
+import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
+
 @Composable
 fun MainNavigation(
+    rootViewModel: RootViewModel,
     modifier: Modifier = Modifier,
     onInitialScreenReady: () -> Unit = {},
     appearance: AppAppearance = AppAppearance.SYSTEM,
     onAppearanceChange: (AppAppearance) -> Unit = {},
+    onExerciseWeightUnitChange: (ExerciseWeightUnit) -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as HeavyLifts
     val container = app.appContainer
 
-    val rootViewModel: RootViewModel = viewModel(
-        factory = RootViewModelFactory(container.supabase.auth, container.userProfileRepository)
-    )
     val gate by rootViewModel.gate.collectAsStateWithLifecycle()
 
     val homeViewModel: HomeViewModel = viewModel(
@@ -109,12 +110,6 @@ fun MainNavigation(
         factory = SignInViewModelFactory(container.authRepository)
     )
 
-    val userProfileViewModel: UserProfileViewModel = viewModel(
-        factory = UserProfileViewModelFactory(
-            container.userProfileRepository
-        )
-    )
-
     val profileViewModel: ProfileViewModel = viewModel(
         factory = ProfileViewModelFactory(container.userProfileRepository, container.authRepository)
     )
@@ -128,7 +123,8 @@ fun MainNavigation(
     }
 
     when (gate) {
-        AuthGate.Loading, AuthGate.RestoringSession, AuthGate.ProfileUnavailable -> {
+        AuthGate.Loading, AuthGate.RestoringSession, AuthGate.ProfileUnavailable,
+        AuthGate.SigningOut, AuthGate.SignOutFailed -> {
             if (gate != AuthGate.Loading) SideEffect(onInitialScreenReady)
             Column(
                 modifier = modifier.fillMaxSize().padding(24.dp),
@@ -142,11 +138,22 @@ fun MainNavigation(
                             Text(stringResource(R.string.auth_retry))
                         }
                     }
+                    AuthGate.SignOutFailed -> {
+                        Text(stringResource(R.string.auth_sign_out_failed))
+                        Button(onClick = rootViewModel::switchAccount) {
+                            Text(stringResource(R.string.auth_retry))
+                        }
+                    }
                     AuthGate.RestoringSession -> {
                         ExpressiveLoadingIndicator()
                         Text(stringResource(R.string.auth_reconnecting))
                     }
                     else -> ExpressiveLoadingIndicator()
+                }
+                if (gate == AuthGate.ProfileUnavailable || gate == AuthGate.RestoringSession) {
+                    TextButton(onClick = rootViewModel::switchAccount) {
+                        Text(stringResource(R.string.auth_switch_account))
+                    }
                 }
             }
             return
@@ -161,15 +168,18 @@ fun MainNavigation(
             currentRoute == Route.UserProfileScreen3
     val redirect = when (gate) {
         AuthGate.SignedOut -> Route.SignInScreen.takeUnless { onAuthScreen }
-        AuthGate.NeedsOnboarding -> Route.UserProfileScreen1.takeUnless { onOnboarding }
+        AuthGate.NeedsOnboarding -> Route.UserProfileScreen1.takeUnless {
+            onOnboarding && navigationState.backStacks[navigationState.startRoute]?.getOrNull(1) == Route.SignInScreen
+        }
         AuthGate.Ready -> Route.HomeScreen.takeIf { onAuthScreen || onOnboarding }
         else -> null
     }
     var appliedGate by remember { mutableStateOf<AuthGate?>(null) }
     LaunchedEffect(gate) {
         redirect?.let { route ->
-            if (route == Route.UserProfileScreen1) userProfileViewModel.reload()
             navigator.clearAll()
+            // Give Navigation 3 a safe destination to preview when backing out of setup.
+            if (route == Route.UserProfileScreen1) navigator.navigate(Route.SignInScreen)
             navigator.navigate(route)
         }
         appliedGate = gate
@@ -180,6 +190,14 @@ fun MainNavigation(
         }
         return
     }
+
+    // Share one draft across the steps and discard it (and its jobs) when setup ends.
+    val userProfileViewModel = if (gate == AuthGate.NeedsOnboarding) {
+        viewModel<UserProfileViewModel>(
+            viewModelStoreOwner = rememberViewModelStoreOwner(),
+            factory = UserProfileViewModelFactory(container.userProfileRepository),
+        )
+    } else null
 
     SideEffect(onInitialScreenReady)
     val showBottomNav = currentRoute == navigationState.topLevelRoute || currentRoute == Route.ExerciseScreen
@@ -234,8 +252,10 @@ fun MainNavigation(
                 .consumeWindowInsets(bottomPadding),
 
             onBack = {
-                if (!onAuthScreen && currentRoute != Route.UserProfileScreen1) {
-                    navigator.goBack()
+                when (navigationState.currentRoute) {
+                    Route.UserProfileScreen1 -> rootViewModel.switchAccount()
+                    Route.SignInScreen, Route.SignUpScreen -> Unit
+                    else -> navigator.goBack()
                 }
             },
 
@@ -304,41 +324,35 @@ fun MainNavigation(
                     entry<Route.SignInScreen> { signInContent() }
                     entry<Route.SignUpScreen> { signInContent() }
 
-                    entry<Route.UserProfileScreen1> {
-                        UserProfileScreen1(
-                            viewModel = userProfileViewModel,
-                            onNext = {
-                                navigator.navigate(Route.UserProfileScreen2)
-                            },
-                        )
+                    if (userProfileViewModel != null) {
+                        entry<Route.UserProfileScreen1> {
+                            UserProfileScreen1(
+                                viewModel = userProfileViewModel,
+                                onNext = { navigator.navigate(Route.UserProfileScreen2) },
+                                onSwitchAccount = rootViewModel::switchAccount,
+                            )
+                        }
 
+                        entry<Route.UserProfileScreen2> {
+                            UserProfileScreen2(
+                                viewModel = userProfileViewModel,
+                                onNext = { navigator.navigate(Route.UserProfileScreen3) },
+                                onBack = navigator::goBack,
+                            )
+                        }
+
+                        entry<Route.UserProfileScreen3> {
+                            UserProfileScreen3(
+                                viewModel = userProfileViewModel,
+                                onBack = navigator::goBack,
+                                onNext = rootViewModel::onProfileCompleted,
+                            )
+                        }
                     }
-
-
-                    entry<Route.UserProfileScreen2> {
-                        UserProfileScreen2(
-                            viewModel = userProfileViewModel,
-                            onNext = {
-                                navigator.navigate(Route.UserProfileScreen3)
-                            },
-                            onBack = navigator::goBack
-                        )
-
-                    }
-
-
-                    entry<Route.UserProfileScreen3> {
-                        UserProfileScreen3(
-                            viewModel = userProfileViewModel,
-                            onBack = navigator::goBack,
-                            onNext = rootViewModel::onProfileCompleted
-
-                        )
-                    }
-
 
                     entry<Route.SettingsScreen> {
                         SettingsScreen(
+                            onExerciseWeightUnitChange = onExerciseWeightUnitChange,
                             onOpenProfile = {
                                 if (navigationState.currentRoute == Route.SettingsScreen) {
                                     navigator.navigate(Route.ProfileScreen)

@@ -84,9 +84,9 @@ import com.ghostbug.heavyliftsapp.presentation.ui.components.SheetSelectionCheck
 import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
+import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun ProgressScreen(
@@ -312,6 +312,7 @@ private fun PersonalBestCard(
     changePercent: Float?
 ) {
     val locale = LocalConfiguration.current.locales[0]
+    val unit = LocalExerciseWeightUnit.current
     Surface(
         color = HeavyLiftsColors.BgElevated,
         contentColor = HeavyLiftsColors.NavyStrong,
@@ -335,7 +336,7 @@ private fun PersonalBestCard(
                         letterSpacing = 1.5.sp
                     )
                     Text(
-                        text = stringResource(R.string.progress_weight_kg, formatProgressNumber(weight, locale)),
+                        text = unit.formatWithUnit(weight, locale),
                         style = MaterialTheme.typography.displayLarge,
                         color = HeavyLiftsColors.NavyStrong,
                         fontWeight = FontWeight.ExtraBold,
@@ -368,7 +369,7 @@ private fun PersonalBestCard(
                 }
                 if (estimatedMax != null) {
                     SummaryPill(
-                        stringResource(R.string.progress_estimated_pr, formatProgressNumber(estimatedMax, locale))
+                        stringResource(R.string.progress_estimated_pr, unit.formatWithUnit(estimatedMax, locale))
                     )
                 }
             }
@@ -516,10 +517,11 @@ private fun <T> ProgressSelector(
 @Composable
 private fun LatestSessionStrip(session: ProgressSession) {
     val locale = LocalConfiguration.current.locales[0]
+    val unit = LocalExerciseWeightUnit.current
     val date = session.date.format(
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
     )
-    val weight = formatProgressNumber(session.topSet.weight, locale)
+    val weight = unit.formatWithUnit(session.topSet.weight, locale)
     val reps = pluralStringResource(R.plurals.progress_record_reps, session.topSet.reps, session.topSet.reps)
 
     Surface(color = HeavyLiftsColors.BgChip, shape = MaterialTheme.shapes.small) {
@@ -542,7 +544,7 @@ private fun LatestSessionStrip(session: ProgressSession) {
             )
             session.weightRecordIncrease?.let { increase ->
                 Text(
-                    text = stringResource(R.string.progress_session_pr_increase, formatProgressNumber(increase, locale)),
+                    text = stringResource(R.string.progress_session_pr_increase, unit.formatWithUnit(increase, locale)),
                     modifier = Modifier
                         .background(HeavyLiftsColors.SuccessSoft, CircleShape)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
@@ -605,9 +607,6 @@ private fun ProgressMessage(title: String, detail: String, onRetry: (() -> Unit)
         }
     }
 }
-
-private fun formatProgressNumber(value: Float, locale: Locale): String =
-    NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(value)
 
 @get:StringRes
 private val ProgressMetric.label: Int
