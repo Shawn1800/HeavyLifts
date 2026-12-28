@@ -201,6 +201,7 @@ fun MainNavigation(
 
     SideEffect(onInitialScreenReady)
     val showBottomNav = currentRoute == navigationState.topLevelRoute || currentRoute == Route.ExerciseScreen
+    var openProgressPicker by remember { mutableStateOf<(() -> Unit)?>(null) }
     val signInContent: @Composable () -> Unit = {
         val state by signInViewModel.state.collectAsStateWithLifecycle()
         SignInScreen(
@@ -228,6 +229,7 @@ fun MainNavigation(
                     BottomNavigationBar(
                         selectedKey = navigationState.topLevelRoute,
                         onSelectKey = navigator::navigate,
+                        onPickExercise = openProgressPicker.takeIf { currentRoute == Route.ProgressScreen },
                         onAddExercise = if (canAddExercise) {
                             {
                                 if (navigationState.currentRoute == Route.HomeScreen) {
@@ -404,6 +406,7 @@ fun MainNavigation(
                         )
                         ProgressScreen(
                             progressViewModel = progressViewModel,
+                            onPickerActionChange = { openProgressPicker = it },
                             bottomBarPadding = innerPadding.calculateBottomPadding(),
                         )
                     }

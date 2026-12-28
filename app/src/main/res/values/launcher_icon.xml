@@ -1,3 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <item name="heavylifts_launcher" type="mipmap">@mipmap/heavylifts_logo</item>
+    <color name="bean_background">#0E1931</color>
+    <color name="splash_background">@color/brand_surface</color>
+
+    <color name="launcher_background">@android:color/white</color>
+    <color name="launcher_clipboard">@color/brand_navy</color>
+    <color name="launcher_dumbbell">@color/brand_primary</color>
 </resources>

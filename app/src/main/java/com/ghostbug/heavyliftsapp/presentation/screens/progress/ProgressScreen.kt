@@ -33,12 +33,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +46,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,6 +89,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun ProgressScreen(
     progressViewModel: ProgressViewModel,
+    onPickerActionChange: ((() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier,
     bottomBarPadding: Dp = 0.dp,
 ) {
@@ -99,9 +98,27 @@ fun ProgressScreen(
         progressViewModel.loadProgress()
     }
 
+    var showExercisePicker by rememberSaveable { mutableStateOf(false) }
+    if (state.exercises.isNotEmpty()) {
+        DisposableEffect(onPickerActionChange) {
+            onPickerActionChange { showExercisePicker = true }
+            onDispose { onPickerActionChange(null) }
+        }
+        if (showExercisePicker) {
+            ExercisePickerSheet(
+                exercises = state.exercises,
+                selectedExerciseId = state.selectedExercise?.id,
+                onDismiss = { showExercisePicker = false },
+                onSelect = { id ->
+                    progressViewModel.selectExercise(id)
+                    showExercisePicker = false
+                }
+            )
+        }
+    }
+
     ProgressContent(
         state = state,
-        onExerciseSelected = progressViewModel::selectExercise,
         onMetricSelected = progressViewModel::selectMetric,
         onRangeSelected = progressViewModel::selectRange,
         onRetry = progressViewModel::loadProgress,
@@ -113,27 +130,12 @@ fun ProgressScreen(
 @Composable
 private fun ProgressContent(
     state: ProgressState,
-    onExerciseSelected: (Long) -> Unit,
     onMetricSelected: (ProgressMetric) -> Unit,
     onRangeSelected: (ProgressRange) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     bottomBarPadding: Dp = 0.dp,
 ) {
-    var showExercisePicker by rememberSaveable { mutableStateOf(false) }
-
-    if (showExercisePicker && state.exercises.isNotEmpty()) {
-        ExercisePickerSheet(
-            exercises = state.exercises,
-            selectedExerciseId = state.selectedExercise?.id,
-            onDismiss = { showExercisePicker = false },
-            onSelect = { id ->
-                onExerciseSelected(id)
-                showExercisePicker = false
-            }
-        )
-    }
-
     Scaffold(
         modifier = modifier,
         containerColor = HeavyLiftsColors.Bg,
@@ -157,13 +159,7 @@ private fun ProgressContent(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                ExerciseHeader(
-                    exercise = state.selectedExercise,
-                    canSelectExercise = state.exercises.isNotEmpty(),
-                    onSelectExercise = { showExercisePicker = true }
-                )
-            }
+            item { ExerciseHeader(state.selectedExercise) }
             when (val loadState = state.loadState) {
                 ProgressLoadState.Loading -> item { ProgressLoading() }
                 ProgressLoadState.Error -> item {
@@ -210,43 +206,20 @@ private fun ProgressContent(
 }
 
 @Composable
-private fun ExerciseHeader(
-    exercise: ExerciseEntity?,
-    canSelectExercise: Boolean,
-    onSelectExercise: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+private fun ExerciseHeader(exercise: ExerciseEntity?) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = exercise?.exerciseName ?: stringResource(R.string.progress_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = (-1.25).sp
-            )
-            if (exercise != null) {
-                Text(exercise.category, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        if (canSelectExercise) {
-            FilledTonalIconButton(
-                onClick = onSelectExercise,
-                modifier = Modifier.size(52.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = HeavyLiftsColors.BgElevated,
-                    contentColor = HeavyLiftsColors.NavyStrong
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = stringResource(R.string.progress_select_exercise)
-                )
-            }
+        Text(
+            text = exercise?.exerciseName ?: stringResource(R.string.progress_title),
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-1.25).sp
+        )
+        if (exercise != null) {
+            Text(exercise.category, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -100,4 +100,50 @@ class BottomNavigationBarTest {
         composeRule.runOnIdle { canAddExercise.value = false }
         add.assertDoesNotExist()
     }
+
+    @Test
+    fun exercisePickerAppearsOnlyOnProgressWhenAvailable() {
+        val selected = mutableStateOf<NavKey>(Route.HomeScreen)
+        val canPickExercise = mutableStateOf(true)
+        val actions = mutableListOf<String>()
+        val onPickExercise: () -> Unit = { actions.add("pick") }
+        composeRule.setContent {
+            Demo103Theme {
+                BottomNavigationBar(
+                    selectedKey = selected.value,
+                    onSelectKey = { selected.value = it },
+                    onAddExercise = { actions.add("add") },
+                    onPickExercise = onPickExercise.takeIf { canPickExercise.value },
+                )
+            }
+        }
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val add = composeRule.onNodeWithContentDescription(context.getString(R.string.add_exercise))
+        val pick = composeRule.onNodeWithContentDescription(context.getString(R.string.progress_select_exercise))
+
+        add.assertIsDisplayed()
+        pick.assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.nav_progress)).performClick()
+        add.assertDoesNotExist()
+        pick.assertIsDisplayed().performClick()
+        composeRule.runOnIdle {
+            assertEquals(listOf("pick"), actions)
+            canPickExercise.value = false
+        }
+        pick.assertDoesNotExist()
+        add.assertDoesNotExist()
+
+        composeRule.runOnIdle { canPickExercise.value = true }
+        pick.assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.nav_settings)).performClick()
+        pick.assertDoesNotExist()
+        add.assertDoesNotExist()
+
+        composeRule.onNodeWithContentDescription(context.getString(R.string.home)).performClick()
+        pick.assertDoesNotExist()
+        add.assertIsDisplayed().performClick()
+        composeRule.runOnIdle { assertEquals(listOf("pick", "add"), actions) }
+    }
 }

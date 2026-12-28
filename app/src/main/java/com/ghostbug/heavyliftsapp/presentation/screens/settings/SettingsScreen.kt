@@ -1,7 +1,6 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.settings
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,7 +56,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -65,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.ghostbug.heavyLifts.BuildConfig
 import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SelectionSheet
@@ -175,8 +174,8 @@ internal fun AboutScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Image(
-                    painter = painterResource(R.drawable.gem2),
+                AsyncImage(
+                    model = R.mipmap.heavylifts_bean_launcher,
                     contentDescription = null,
                     modifier = Modifier.size(112.dp).clip(CircleShape),
                 )

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Center the bean and its shadow in the visible 72dp of the 108dp adaptive layer. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="9.5%"
+    android:insetTop="6.5%"
+    android:insetRight="9.5%"
+    android:insetBottom="12.5%">
+    <layer-list>
+        <item android:gravity="fill">
+            <bitmap
+                android:src="@drawable/gem2"
+                android:filter="true"
+                android:gravity="fill" />
+        </item>
+        <!-- Cover the PNG's frame and corner decoration even on square launchers. -->
+        <item android:gravity="fill">
+            <vector
+                android:width="108dp"
+                android:height="108dp"
+                android:viewportWidth="1024"
+                android:viewportHeight="1024">
+                <path
+                    android:fillColor="@color/bean_background"
+                    android:fillType="evenOdd"
+                    android:pathData="M0,0 H1024 V1024 H0 Z M62,512 A450,450 0,1 0,962 512 A450,450 0,1 0,62 512 Z" />
+            </vector>
+        </item>
+    </layer-list>
+</inset>

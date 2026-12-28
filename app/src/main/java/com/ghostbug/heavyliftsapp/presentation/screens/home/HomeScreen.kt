@@ -68,6 +68,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +90,7 @@ import com.ghostbug.heavyliftsapp.presentation.ui.components.SetNumberBadge
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.LightBluePalette
 import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 import kotlin.time.Clock
 import kotlinx.datetime.DateTimeUnit
@@ -578,6 +580,45 @@ private fun HeavyErrorMessage(message: String, onRetry: () -> Unit) {
     }
 }
 
+@Preview(widthDp = 360, heightDp = 200)
+@Preview(widthDp = 360, heightDp = 200, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun EmptyStatePreview() {
+    Demo103Theme(darkMode = isSystemInDarkTheme()) {
+        AnimatedVisibility(visible = true, modifier = Modifier.background(HeavyLiftsColors.Bg)) {
+            HeavyEmptyState(canEdit = true)
+        }
+    }
+}
+
+@Composable
+private fun NoSetsLoggedLogo(modifier: Modifier = Modifier) {
+    val colors = HeavyLiftsColors
+    if (colors === LightBluePalette) {
+        AsyncImage(
+            model = R.drawable.no_sets_logged,
+            contentDescription = null,
+            modifier = modifier.clip(RoundedCornerShape(22.dp)).scale(1.17f)
+        )
+        return
+    }
+
+    Box(modifier.background(colors.BgElevated, RoundedCornerShape(16.dp))) {
+        Icon(
+            painter = painterResource(R.drawable.ic_heavylifts_clipboard),
+            contentDescription = null,
+            tint = colors.NavyStrong,
+            modifier = Modifier.matchParentSize()
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_heavylifts_dumbbell),
+            contentDescription = null,
+            tint = if (colors.isDark) colors.Fg1 else colors.Accent,
+            modifier = Modifier.matchParentSize()
+        )
+    }
+}
+
 @Composable
 private fun AnimatedVisibilityScope.HeavyEmptyState(canEdit: Boolean) {
     val motion = MaterialTheme.motionScheme
@@ -591,9 +632,7 @@ private fun AnimatedVisibilityScope.HeavyEmptyState(canEdit: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            AsyncImage(
-                model = R.drawable.no_sets_logged,
-                contentDescription = null,
+            NoSetsLoggedLogo(
                 modifier = Modifier
                     .animateEnterExit(
                         enter = scaleIn(motion.defaultSpatialSpec(), initialScale = 0.8f) +
@@ -601,8 +640,6 @@ private fun AnimatedVisibilityScope.HeavyEmptyState(canEdit: Boolean) {
                         exit = ExitTransition.None,
                     )
                     .size(64.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .scale(1.17f)
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(

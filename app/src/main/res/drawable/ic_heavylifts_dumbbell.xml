@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="448"
+    android:viewportHeight="448">
+
+    <!-- Dumbbell -->
+    <path
+        android:fillColor="@color/launcher_dumbbell"
+        android:pathData="M174,146 H182 A10,10 0,0 1,192 156 V172 H256 V156 A10,10 0,0 1,266 146 H274 A10,10 0,0 1,284 156 V208 A10,10 0,0 1,274 218 H266 A10,10 0,0 1,256 208 V192 H192 V208 A10,10 0,0 1,182 218 H174 A10,10 0,0 1,164 208 V156 A10,10 0,0 1,174 146 Z
+            M142,171 A9,9 0,0 1,160 171 V193 A9,9 0,0 1,142 193 Z
+            M288,171 A9,9 0,0 1,306 171 V193 A9,9 0,0 1,288 193 Z" />
+</vector>

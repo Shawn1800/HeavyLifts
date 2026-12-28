@@ -1,6 +1,7 @@
 package com.ghostbug.heavyliftsapp.presentation.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
@@ -104,7 +105,10 @@ fun Demo103Theme(darkMode: Boolean = false, content: @Composable () -> Unit) {
 @Composable
 internal fun Demo103Theme(palette: HeavyLiftsPalette, content: @Composable () -> Unit) {
     val scheme = remember(palette) { palette.toColorScheme() }
-    CompositionLocalProvider(LocalHeavyLiftsPalette provides palette) {
+    CompositionLocalProvider(
+        LocalHeavyLiftsPalette provides palette,
+        LocalRippleConfiguration provides null,
+    ) {
         MaterialTheme(
             motionScheme = MotionScheme.expressive(),
             colorScheme = scheme,
