@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="912"
+    android:viewportHeight="912">
+    <!-- Keep both square ends of the headband inside Android's 192dp circular mask. -->
+    <group
+        android:translateX="200"
+        android:translateY="200">
+        <!-- headband shadow -->
+        <path
+            android:fillColor="#2856D9"
+            android:pathData="M11,198 Q256,246 501,198 V215 Q256,263 11,215 Z" />
+
+        <!-- headband -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M11,83 Q256,131 501,83 V198 Q256,246 11,198 Z" />
+
+        <!-- dumbbell -->
+        <path
+            android:fillColor="#3D69F5"
+            android:pathData="M210,152 H302 a6,6 0 0 1 6,6 V164 a6,6 0 0 1 -6,6 H210 a6,6 0 0 1 -6,-6 V158 a6,6 0 0 1 6,-6 Z
+                M193,125 H201 a11,11 0 0 1 11,11 V186 a11,11 0 0 1 -11,11 H193 a11,11 0 0 1 -11,-11 V136 a11,11 0 0 1 11,-11 Z
+                M311,125 H319 a11,11 0 0 1 11,11 V186 a11,11 0 0 1 -11,11 H311 a11,11 0 0 1 -11,-11 V136 a11,11 0 0 1 11,-11 Z
+                M168,138 H170 a8,8 0 0 1 8,8 V176 a8,8 0 0 1 -8,8 H168 a8,8 0 0 1 -8,-8 V146 a8,8 0 0 1 8,-8 Z
+                M342,138 H344 a8,8 0 0 1 8,8 V176 a8,8 0 0 1 -8,8 H342 a8,8 0 0 1 -8,-8 V146 a8,8 0 0 1 8,-8 Z" />
+
+        <!-- eyes -->
+        <path
+            android:fillColor="#03103A"
+            android:pathData="M129,335 a39,42 0 1 0 78,0 a39,42 0 1 0 -78,0 Z
+                M305,335 a39,42 0 1 0 78,0 a39,42 0 1 0 -78,0 Z" />
+
+        <!-- eye glints -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M144,318 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z
+                M320,318 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z" />
+
+        <!-- smile -->
+        <path
+            android:pathData="M222,382 C238,411 274,411 290,382"
+            android:strokeColor="#03103A"
+            android:strokeWidth="18"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
