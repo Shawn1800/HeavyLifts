@@ -1,10 +1,12 @@
 package com.ghostbug.heavyliftsapp.presentation.screens.settings
 
+import android.content.res.Configuration
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,16 +19,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Info
@@ -35,6 +42,8 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
@@ -60,9 +69,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.ghostbug.heavyLifts.BuildConfig
 import com.ghostbug.heavyLifts.R
@@ -70,7 +83,12 @@ import com.ghostbug.heavyliftsapp.presentation.ui.components.SelectionSheet
 import com.ghostbug.heavyliftsapp.presentation.ui.components.SheetSelectionCheck
 import com.ghostbug.heavyliftsapp.presentation.ui.components.sheetPress
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppFont
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsColors
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsType
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.LightPalette
 import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
 import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
 
@@ -219,63 +237,64 @@ internal fun AboutScreen(onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppearanceScreen(
     appearance: AppAppearance,
     onAppearanceChange: (AppAppearance) -> Unit,
     onBack: () -> Unit,
+    onFontChange: (AppFont) -> Unit = {},
 ) {
+    val font = HeavyLiftsType
     var showThemes by rememberSaveable { mutableStateOf(false) }
-    SettingsPage(
-        title = stringResource(R.string.settings_appearance),
-        onBack = onBack,
-    ) {
-        item {
-            val colors = MaterialTheme.colorScheme
-            val emphasis = HeavyLiftsColors.NavyStrong
-            SettingsCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button, onClick = { showThemes = true })
-                        .padding(20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Icon(
-                        imageVector = appearance.icon,
-                        contentDescription = null,
-                        tint = emphasis,
-                        modifier = Modifier.padding(top = 3.dp).size(24.dp),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_app_theme),
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_app_theme_description),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.onSurfaceVariant,
-                        )
-                        Surface(
-                            modifier = Modifier.padding(top = 4.dp),
-                            shape = CircleShape,
-                            color = colors.background,
-                            contentColor = emphasis,
-                        ) {
-                            Text(
-                                text = stringResource(appearance.labelRes),
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                    }
-                }
+    var showFonts by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Surface(color = colors.background, contentColor = colors.onSurface) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp),
+        ) {
+            FilledTonalIconButton(onClick = onBack, shape = CircleShape) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.settings_back),
+                    modifier = Modifier.size(23.dp),
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_appearance),
+                modifier = Modifier
+                    .padding(start = 8.dp, top = 6.dp, bottom = 20.dp)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.headlineLarge,
+                fontFamily = font.RoundedDisplay,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 34.sp,
+                lineHeight = 40.sp,
+                letterSpacing = (-1).sp,
+            )
+            Column(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                AppearanceCard(
+                    title = stringResource(R.string.settings_app_theme),
+                    description = stringResource(R.string.settings_app_theme_description),
+                    selection = stringResource(appearance.labelRes),
+                    icon = Icons.Outlined.LightMode,
+                    shape = RoundedCornerShape(24.dp, 24.dp, 8.dp, 8.dp),
+                    onClick = { showThemes = true },
+                )
+                AppearanceCard(
+                    title = stringResource(R.string.settings_app_font),
+                    description = stringResource(R.string.settings_app_font_description),
+                    selection = stringResource(font.labelRes),
+                    icon = Icons.Outlined.TextFields,
+                    shape = RoundedCornerShape(8.dp, 8.dp, 24.dp, 24.dp),
+                    onClick = { showFonts = true },
+                )
             }
         }
     }
@@ -288,6 +307,102 @@ internal fun AppearanceScreen(
             },
             onDismiss = { showThemes = false },
         )
+    }
+    if (showFonts) {
+        SettingsPicker(
+            title = stringResource(R.string.settings_app_font),
+            options = AppFont.entries,
+            selected = font,
+            labelRes = { it.labelRes },
+            previewFont = { it.Display },
+            onSelect = { selected ->
+                showFonts = false
+                onFontChange(selected)
+            },
+            onDismiss = { showFonts = false },
+        )
+    }
+}
+
+@Preview(widthDp = 412, heightDp = 540, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(widthDp = 360, heightDp = 540)
+@Preview(widthDp = 320, heightDp = 700, fontScale = 1.3f)
+@Composable
+private fun FlexAppearancePreview() {
+    val dark = isSystemInDarkTheme()
+    Demo103Theme(palette = if (dark) DarkPalette else LightPalette, font = AppFont.FLEX) {
+        AppearanceScreen(
+            appearance = if (dark) AppAppearance.DARK else AppAppearance.LIGHT,
+            onAppearanceChange = {},
+            onBack = {},
+        )
+    }
+}
+
+private val AppFont.labelRes: Int
+    get() = when (this) {
+        AppFont.DEFAULT -> R.string.settings_font_default
+        AppFont.FLEX -> R.string.settings_font_flex
+    }
+
+@Composable
+private fun AppearanceCard(
+    title: String,
+    description: String,
+    selection: String,
+    icon: ImageVector,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val emphasis = HeavyLiftsColors.NavyStrong
+    Surface(
+        shape = shape,
+        color = colors.surfaceContainer,
+        contentColor = colors.onSurface,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = emphasis,
+                modifier = Modifier.padding(top = 2.dp).size(24.dp),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontFamily = HeavyLiftsType.RoundedDisplay,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(
+                    text = description,
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    letterSpacing = 0.2.sp,
+                    color = colors.onSurfaceVariant,
+                )
+                Surface(
+                    modifier = Modifier.padding(top = 8.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.background,
+                    contentColor = emphasis,
+                ) {
+                    Text(
+                        text = selection,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = HeavyLiftsType.RoundedDisplay,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -423,6 +538,7 @@ private fun <T : Any> SettingsPicker(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
     icon: ((T) -> ImageVector)? = null,
+    previewFont: ((T) -> FontFamily)? = null,
 ) {
     SelectionSheet(
         selected = selected,
@@ -456,6 +572,7 @@ private fun <T : Any> SettingsPicker(
                         SettingsOption(
                             label = stringResource(labelRes(option)),
                             icon = icon?.invoke(option),
+                            previewFont = previewFont?.invoke(option),
                             selected = option == selectedOption,
                             onSelect = { select(option) },
                         )
@@ -470,6 +587,7 @@ private fun <T : Any> SettingsPicker(
 private fun SettingsOption(
     label: String,
     icon: ImageVector?,
+    previewFont: FontFamily?,
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
@@ -512,6 +630,7 @@ private fun SettingsOption(
             }
             Text(
                 text = label,
+                fontFamily = previewFont,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
             )

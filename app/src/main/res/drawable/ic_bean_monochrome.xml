@@ -2,31 +2,32 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="1024"
-    android:viewportHeight="1024">
-    <!-- Use transparency for the headband and face so launcher tinting preserves them. -->
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <!-- Center the 512-unit artwork in the visible 72dp and extend the band for parallax. -->
     <group
-        android:pivotX="512"
-        android:pivotY="512"
-        android:scaleX="0.81"
-        android:scaleY="0.81"
-        android:translateY="-31">
+        android:translateX="128"
+        android:translateY="128">
+        <!-- Cut out the dumbbell and eye highlights so they survive launcher tinting. -->
         <path
-            android:fillColor="#FFFFFFFF"
+            android:fillColor="#FFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M214,424 C250,263 370,184 512,184 C654,184 774,263 810,424 Q512,488 214,424 Z
-                M200,534 Q512,598 824,534 C824,745 701,872 512,872 C323,872 200,745 200,534 Z
-                M390,688 a34,34 0,1 0,68 0 a34,34 0,1 0,-68 0 Z
-                M566,688 a34,34 0,1 0,68 0 a34,34 0,1 0,-68 0 Z
-                M456,760 C445,746 461,731 475,743 Q512,783 549,743 C563,731 579,746 568,760 Q512,820 456,760 Z" />
+            android:pathData="M-128,39.5 Q256,164.5 640,39.5 L640,157.5 Q256,282.5 -128,157.5 Z
+                M193,125 H201 A11,11 0,0 1,212 136 V152 H300 V136 A11,11 0,0 1,311 125
+                H319 A11,11 0,0 1,330 136 V186 A11,11 0,0 1,319 197 H311 A11,11 0,0 1,300 186
+                V170 H212 V186 A11,11 0,0 1,201 197 H193 A11,11 0,0 1,182 186 V136 A11,11 0,0 1,193 125 Z
+                M168,138 H170 A8,8 0,0 1,178 146 V176 A8,8 0,0 1,170 184 H168 A8,8 0,0 1,160 176 V146 A8,8 0,0 1,168 138 Z
+                M342,138 H344 A8,8 0,0 1,352 146 V176 A8,8 0,0 1,344 184 H342 A8,8 0,0 1,334 176 V146 A8,8 0,0 1,342 138 Z" />
         <path
-            android:pathData="M442,488 V534 M582,488 V534"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeLineCap="round"
-            android:strokeWidth="34" />
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M129,335 a39,42 0 1 0 78,0 a39,42 0 1 0 -78,0 Z
+                M305,335 a39,42 0 1 0 78,0 a39,42 0 1 0 -78,0 Z
+                M144,318 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z
+                M320,318 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z" />
         <path
-            android:pathData="M448,511 H576 M415,495 V527 M609,495 V527"
-            android:strokeColor="#FFFFFFFF"
+            android:pathData="M222,382 C238,411 274,411 290,382"
+            android:strokeColor="#FFFFFF"
             android:strokeLineCap="round"
             android:strokeWidth="18" />
     </group>

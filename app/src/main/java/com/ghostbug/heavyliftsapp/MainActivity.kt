@@ -28,6 +28,7 @@ import com.ghostbug.heavyliftsapp.presentation.navigation.MainNavigation
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppFont
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.HeavyLiftsPalette
@@ -44,6 +45,8 @@ class MainActivity : ComponentActivity() {
 
         val exerciseWeights = ExerciseWeightPreferences(getSharedPreferences("exercise", MODE_PRIVATE))
         val preferences = getSharedPreferences("appearance", MODE_PRIVATE)
+        val savedFont = preferences.getString("font", null)
+        val initialFont = AppFont.entries.firstOrNull { it.name == savedFont } ?: AppFont.DEFAULT
         val savedAppearance = preferences.getString("mode", null)
         val initialAppearance = AppAppearance.entries.firstOrNull { it.name == savedAppearance }
             ?: when {
@@ -65,6 +68,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var appearance by remember { mutableStateOf(initialAppearance) }
+            var font by remember { mutableStateOf(initialFont) }
             val palette = appearance.palette(isSystemInDarkTheme())
             SideEffect {
                 if (palette !== appliedPalette) {
@@ -73,7 +77,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            Demo103Theme(palette = palette) {
+            Demo103Theme(palette = palette, font = font) {
                 CompositionLocalProvider(LocalExerciseWeightUnit provides exerciseWeights.unit) {
                     MainNavigation(
                         rootViewModel = rootViewModel,
@@ -82,6 +86,10 @@ class MainActivity : ComponentActivity() {
                         onAppearanceChange = { selected ->
                             appearance = selected
                             preferences.edit().putString("mode", selected.name).apply()
+                        },
+                        onFontChange = { selected ->
+                            font = selected
+                            preferences.edit().putString("font", selected.name).apply()
                         },
                         onExerciseWeightUnitChange = exerciseWeights::select,
                     )

@@ -1,10 +1,13 @@
 package com.ghostbug.heavyliftsapp.presentation.ui.theme
 
+import androidx.annotation.FontRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.googlefonts.Font
 import androidx.compose.ui.text.googlefonts.GoogleFont
@@ -186,18 +189,54 @@ private val fontProvider = GoogleFont.Provider(
 private val bricolageGrotesque = GoogleFont("Bricolage Grotesque")
 private val dmSans = GoogleFont("DM Sans")
 
-object HeavyLiftsType {
-    val Display = FontFamily(
-        Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.Medium),
-        Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.SemiBold),
-        Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.Bold),
-        Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.ExtraBold),
-    )
+private fun variableFontFamily(
+    @FontRes resource: Int,
+    vararg axes: FontVariation.Setting,
+): FontFamily = FontFamily(
+    listOf(
+        FontWeight.Normal,
+        FontWeight.Medium,
+        FontWeight.SemiBold,
+        FontWeight.Bold,
+        FontWeight.ExtraBold,
+    ).map { weight ->
+        Font(
+            resId = resource,
+            weight = weight,
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight), *axes),
+        )
+    }
+)
 
-    val Body = FontFamily(
-        Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.Normal),
-        Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.Medium),
-        Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.SemiBold),
-        Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.Bold),
-    )
+enum class AppFont(
+    val Display: FontFamily,
+    val Body: FontFamily,
+    val RoundedDisplay: FontFamily = Display,
+) {
+    DEFAULT(
+        Display = FontFamily(
+            Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.Medium),
+            Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.SemiBold),
+            Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.Bold),
+            Font(googleFont = bricolageGrotesque, fontProvider = fontProvider, weight = FontWeight.ExtraBold),
+        ),
+        Body = FontFamily(
+            Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.Normal),
+            Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.Medium),
+            Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.SemiBold),
+            Font(googleFont = dmSans, fontProvider = fontProvider, weight = FontWeight.Bold),
+        ),
+    ),
+    FLEX(
+        Display = variableFontFamily(R.font.google_sans_flex),
+        Body = variableFontFamily(R.font.genre_variable),
+        RoundedDisplay = variableFontFamily(R.font.google_sans_flex, FontVariation.Setting("ROND", 100f)),
+    ),
 }
+
+internal val LocalAppFont = staticCompositionLocalOf { AppFont.DEFAULT }
+
+val HeavyLiftsType: AppFont
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalAppFont.current

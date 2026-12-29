@@ -3,6 +3,7 @@ package com.ghostbug.heavyliftsapp.presentation.screens.home
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -19,6 +20,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.ghostbug.heavyLifts.R
 import com.ghostbug.heavyliftsapp.domain.model.ExerciseEntity
 import com.ghostbug.heavyliftsapp.domain.model.WorkoutEntryEntity
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppFont
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.Demo103Theme
 import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
 import com.ghostbug.heavyliftsapp.presentation.units.LocalExerciseWeightUnit
@@ -194,6 +197,30 @@ class HomeContentTest {
         set.assertDoesNotExist()
         composeRule.onNodeWithText("Squat").performClick()
         composeRule.runOnIdle { assertEquals(listOf(HomeEvent.EditWorkout(1L)), events) }
+    }
+
+    @Test
+    fun dateHeaderKeepsDayAndMonthOnTheSameBaseline() {
+        val font = mutableStateOf(AppFont.DEFAULT)
+        val date = mutableStateOf(LocalDate(2026, 12, 29))
+        composeRule.setContent {
+            Demo103Theme(palette = DarkPalette, font = font.value) {
+                DateHeaderSection(date.value, onCalendarClick = {})
+            }
+        }
+
+        fun baseline(label: String): Float {
+            val node = composeRule.onNodeWithText(label, useUnmergedTree = true).fetchSemanticsNode()
+            return node.positionInRoot.y + node.getAlignmentLinePosition(FirstBaseline)
+        }
+
+        for (option in AppFont.entries) {
+            composeRule.runOnIdle { font.value = option }
+            for (day in listOf(29, 9, 10, 9)) {
+                composeRule.runOnIdle { date.value = LocalDate(2026, 12, day) }
+                assertEquals("$option on $day Dec", baseline("Dec"), baseline(day.toString()), 1f)
+            }
+        }
     }
 
     @Test

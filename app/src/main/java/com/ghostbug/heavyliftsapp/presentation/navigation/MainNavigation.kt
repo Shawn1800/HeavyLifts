@@ -68,6 +68,7 @@ import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_
 import com.ghostbug.heavyliftsapp.presentation.screens.user_onboarding.new_user_profile.UserProfileViewModelFactory
 import com.ghostbug.heavyliftsapp.presentation.ui.components.ExpressiveLoadingIndicator
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
+import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppFont
 import com.ghostbug.heavyliftsapp.presentation.units.ExerciseWeightUnit
 
 @Composable
@@ -77,6 +78,7 @@ fun MainNavigation(
     onInitialScreenReady: () -> Unit = {},
     appearance: AppAppearance = AppAppearance.SYSTEM,
     onAppearanceChange: (AppAppearance) -> Unit = {},
+    onFontChange: (AppFont) -> Unit = {},
     onExerciseWeightUnitChange: (ExerciseWeightUnit) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -378,6 +380,7 @@ fun MainNavigation(
                         AppearanceScreen(
                             appearance = appearance,
                             onAppearanceChange = onAppearanceChange,
+                            onFontChange = onFontChange,
                             onBack = navigator::goBack,
                         )
                     }

@@ -108,7 +108,11 @@ internal fun DateHeaderSection(
             )
             // Reserve two digits so the month stays still when moving from the 9th to the 10th.
             val dayWidth = rememberTextMeasurer().measure("00", style).size.width
-            Row(Modifier.semantics(mergeDescendants = true) {}) {
+            // The animated day and month can have different line heights in the same font.
+            Row(
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 DatePart(
                     selectedDate,
                     style,

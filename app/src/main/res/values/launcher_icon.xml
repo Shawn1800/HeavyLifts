@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bean_background">#0E1931</color>
+    <color name="bean_background">#4A78FA</color>
     <color name="splash_background">@color/brand_surface</color>
 
     <color name="launcher_background">@android:color/white</color>

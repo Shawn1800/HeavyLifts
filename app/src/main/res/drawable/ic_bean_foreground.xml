@@ -1,29 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Center the bean and its shadow in the visible 72dp of the 108dp adaptive layer. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:insetLeft="9.5%"
-    android:insetTop="6.5%"
-    android:insetRight="9.5%"
-    android:insetBottom="12.5%">
-    <layer-list>
-        <item android:gravity="fill">
-            <bitmap
-                android:src="@drawable/gem2"
-                android:filter="true"
-                android:gravity="fill" />
-        </item>
-        <!-- Cover the PNG's frame and corner decoration even on square launchers. -->
-        <item android:gravity="fill">
-            <vector
-                android:width="108dp"
-                android:height="108dp"
-                android:viewportWidth="1024"
-                android:viewportHeight="1024">
-                <path
-                    android:fillColor="@color/bean_background"
-                    android:fillType="evenOdd"
-                    android:pathData="M0,0 H1024 V1024 H0 Z M62,512 A450,450 0,1 0,962 512 A450,450 0,1 0,62 512 Z" />
-            </vector>
-        </item>
-    </layer-list>
-</inset>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="768"
+    android:viewportHeight="768">
+    <!-- Center the 512-unit artwork in the visible 72dp and extend the band for parallax. -->
+    <group
+        android:translateX="128"
+        android:translateY="128">
+        <!-- headband shadow -->
+        <path
+            android:fillColor="#3661DF"
+            android:pathData="M-128,157.5 Q256,282.5 640,157.5 L640,175.5 Q256,300.5 -128,175.5 Z" />
+
+        <!-- headband -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-128,39.5 Q256,164.5 640,39.5 L640,157.5 Q256,282.5 -128,157.5 Z" />
+
+        <!-- dumbbell -->
+        <path
+            android:fillColor="#3D69F5"
+            android:pathData="M210,152 H302 a6,6 0 0 1 6,6 V164 a6,6 0 0 1 -6,6 H210 a6,6 0 0 1 -6,-6 V158 a6,6 0 0 1 6,-6 Z
+                M193,125 H201 a11,11 0 0 1 11,11 V186 a11,11 0 0 1 -11,11 H193 a11,11 0 0 1 -11,-11 V136 a11,11 0 0 1 11,-11 Z
+                M311,125 H319 a11,11 0 0 1 11,11 V186 a11,11 0 0 1 -11,11 H311 a11,11 0 0 1 -11,-11 V136 a11,11 0 0 1 11,-11 Z
+                M168,138 H170 a8,8 0 0 1 8,8 V176 a8,8 0 0 1 -8,8 H168 a8,8 0 0 1 -8,-8 V146 a8,8 0 0 1 8,-8 Z
+                M342,138 H344 a8,8 0 0 1 8,8 V176 a8,8 0 0 1 -8,8 H342 a8,8 0 0 1 -8,-8 V146 a8,8 0 0 1 8,-8 Z" />
+
+        <!-- eyes -->
+        <path
+            android:fillColor="#03103A"
+            android:pathData="M129,335 a39,42 0 1 0 78,0 a39,42 0 1 0 -78,0 Z
+                M305,335 a39,42 0 1 0 78,0 a39,42 0 1 0 -78,0 Z" />
+
+        <!-- eye glints -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M144,318 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z
+                M320,318 a13,13 0 1 0 26,0 a13,13 0 1 0 -26,0 Z" />
+
+        <!-- smile -->
+        <path
+            android:pathData="M222,382 C238,411 274,411 290,382"
+            android:strokeColor="#03103A"
+            android:strokeWidth="18"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

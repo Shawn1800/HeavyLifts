@@ -71,22 +71,22 @@ private fun typeStyle(
     letterSpacing = letterSpacing.sp
 )
 
-private val HeavyLiftsTypography = Typography(
-    displayLarge = typeStyle(HeavyLiftsType.Display, FontWeight.ExtraBold, 56, 60, -1f),
-    displayMedium = typeStyle(HeavyLiftsType.Display, FontWeight.Bold, 48, 54, -0.5f),
-    displaySmall = typeStyle(HeavyLiftsType.Display, FontWeight.Bold, 40, 46),
-    headlineLarge = typeStyle(HeavyLiftsType.Display, FontWeight.Bold, 32, 38),
-    headlineMedium = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 28, 34),
-    headlineSmall = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 24, 30),
-    titleLarge = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 22, 28),
-    titleMedium = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 18, 24),
-    titleSmall = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 16, 22),
-    bodyLarge = typeStyle(HeavyLiftsType.Body, FontWeight.Normal, 16, 24),
-    bodyMedium = typeStyle(HeavyLiftsType.Body, FontWeight.Normal, 14, 20),
-    bodySmall = typeStyle(HeavyLiftsType.Body, FontWeight.Normal, 12, 18),
-    labelLarge = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 16, 22),
-    labelMedium = typeStyle(HeavyLiftsType.Body, FontWeight.SemiBold, 14, 20),
-    labelSmall = typeStyle(HeavyLiftsType.Display, FontWeight.SemiBold, 12, 16, 0.3f)
+private fun AppFont.typography() = Typography(
+    displayLarge = typeStyle(Display, FontWeight.ExtraBold, 56, 60, -1f),
+    displayMedium = typeStyle(Display, FontWeight.Bold, 48, 54, -0.5f),
+    displaySmall = typeStyle(Display, FontWeight.Bold, 40, 46),
+    headlineLarge = typeStyle(Display, FontWeight.Bold, 32, 38),
+    headlineMedium = typeStyle(Display, FontWeight.SemiBold, 28, 34),
+    headlineSmall = typeStyle(Display, FontWeight.SemiBold, 24, 30),
+    titleLarge = typeStyle(Display, FontWeight.SemiBold, 22, 28),
+    titleMedium = typeStyle(Display, FontWeight.SemiBold, 18, 24),
+    titleSmall = typeStyle(Display, FontWeight.SemiBold, 16, 22),
+    bodyLarge = typeStyle(Body, FontWeight.Normal, 16, 24),
+    bodyMedium = typeStyle(Body, FontWeight.Normal, 14, 20),
+    bodySmall = typeStyle(Body, FontWeight.Normal, 12, 18),
+    labelLarge = typeStyle(Display, FontWeight.SemiBold, 16, 22),
+    labelMedium = typeStyle(Body, FontWeight.SemiBold, 14, 20),
+    labelSmall = typeStyle(Display, FontWeight.SemiBold, 12, 16, 0.3f)
 )
 
 private val HeavyLiftsShapes = Shapes(
@@ -103,16 +103,22 @@ fun Demo103Theme(darkMode: Boolean = false, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Demo103Theme(palette: HeavyLiftsPalette, content: @Composable () -> Unit) {
+internal fun Demo103Theme(
+    palette: HeavyLiftsPalette,
+    font: AppFont = AppFont.DEFAULT,
+    content: @Composable () -> Unit,
+) {
     val scheme = remember(palette) { palette.toColorScheme() }
+    val typography = remember(font) { font.typography() }
     CompositionLocalProvider(
         LocalHeavyLiftsPalette provides palette,
+        LocalAppFont provides font,
         LocalRippleConfiguration provides null,
     ) {
         MaterialTheme(
             motionScheme = MotionScheme.expressive(),
             colorScheme = scheme,
-            typography = HeavyLiftsTypography,
+            typography = typography,
             shapes = HeavyLiftsShapes,
             content = content,
         )
