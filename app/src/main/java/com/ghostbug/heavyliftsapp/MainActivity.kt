@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.lifecycle.ViewModelProvider
 import com.ghostbug.heavyliftsapp.di.AUTH_CALLBACK_HOST
 import com.ghostbug.heavyliftsapp.di.AUTH_CALLBACK_SCHEME
@@ -27,6 +29,7 @@ import com.ghostbug.heavyliftsapp.di.HeavyLifts
 import com.ghostbug.heavyliftsapp.presentation.navigation.MainNavigation
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModel
 import com.ghostbug.heavyliftsapp.presentation.screens.root.RootViewModelFactory
+import com.ghostbug.heavyliftsapp.presentation.ui.components.SplashExit
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppAppearance
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.AppFont
 import com.ghostbug.heavyliftsapp.presentation.ui.theme.DarkPalette
@@ -42,6 +45,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         var initialScreenReady = false
         splashScreen.setKeepOnScreenCondition { !initialScreenReady }
+
+        // Only animate an actual launcher splash, never a recreation or an OAuth callback.
+        var exitingSplash by mutableStateOf<SplashScreenViewProvider?>(null)
+        if (savedInstanceState == null && intent.action == Intent.ACTION_MAIN) {
+            splashScreen.setOnExitAnimationListener { exitingSplash = it }
+        }
 
         val exerciseWeights = ExerciseWeightPreferences(getSharedPreferences("exercise", MODE_PRIVATE))
         val preferences = getSharedPreferences("appearance", MODE_PRIVATE)
@@ -94,12 +103,29 @@ class MainActivity : ComponentActivity() {
                         onExerciseWeightUnitChange = exerciseWeights::select,
                     )
                 }
+                exitingSplash?.let { splash ->
+                    DisposableEffect(splash) {
+                        onDispose {
+                            splash.remove()
+                            // Splash removal restores the XML theme's bars over the user's palette.
+                            applySystemBars(appliedPalette)
+                        }
+                    }
+                    SplashExit(
+                        onSplashAlphaChange = { splash.view.alpha = it },
+                        onFinished = { exitingSplash = null },
+                    )
+                }
             }
         }
     }
 
     private fun applyAppearance(palette: HeavyLiftsPalette) {
         window.setBackgroundDrawable(ColorDrawable(palette.Bg.toArgb()))
+        applySystemBars(palette)
+    }
+
+    private fun applySystemBars(palette: HeavyLiftsPalette) {
         val bars = if (palette.isDark) {
             SystemBarStyle.dark(Color.TRANSPARENT)
         } else {
